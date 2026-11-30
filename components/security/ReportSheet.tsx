@@ -37,13 +37,6 @@ type Reason = {
 
 const REASONS: Reason[] = [
   {
-    value: "child_safety",
-    label: "استغلال أو إساءة تخص قاصرًا (أقل من 18)",
-    hint: "صف ما حدث بدقة قدر الإمكان. لا ترفق أي صور أو مقاطع تخص القاصر — سنتعامل مع البلاغ بأولوية قصوى.",
-    evidence: "none",
-    critical: true,
-  },
-  {
     value: "fake_identity",
     label: "انتحال أو معلومات غير حقيقية",
     hint: "ما الذي يدل على أن الحساب غير حقيقي؟",
@@ -52,19 +45,19 @@ const REASONS: Reason[] = [
   {
     value: "inappropriate_photos",
     label: "صور غير مناسبة",
-    hint: "صف الصور المخالفة وأين تظهر (الملف الشخصي أم المحادثة).",
+    hint: "صف الصور المخالفة وأين رأيتها (في الملف أو في المحادثة معه).",
     evidence: "recommended",
   },
   {
     value: "harassment",
     label: "إزعاج أو سلوك غير محترم",
-    hint: "ماذا حدث؟ متى؟ وهل تكرر؟",
+    hint: "ماذا حدث في المحادثة أو في ملفه؟ ومتى؟ وهل تكرر؟",
     evidence: "recommended",
   },
   {
     value: "sexual_content",
     label: "محتوى غير لائق",
-    hint: "صف المحتوى وأين ظهر.",
+    hint: "صف المحتوى وأين ظهر (في الملف أو في المحادثة معه).",
     evidence: "recommended",
   },
   {
@@ -80,6 +73,12 @@ const REASONS: Reason[] = [
     evidence: "recommended",
   },
   {
+    value: "offensive_language",
+    label: "ألفاظ أو تصرفات مسيئة",
+    hint: "اذكر ما قيل أو فُعل.",
+    evidence: "recommended",
+  },
+  {
     value: "underage",
     label: "يُحتمل أن العمر غير حقيقي",
     hint: "ما الذي يجعلك تشك في العمر المذكور؟",
@@ -92,10 +91,11 @@ const REASONS: Reason[] = [
     evidence: "optional",
   },
   {
-    value: "offensive_language",
-    label: "ألفاظ أو تصرفات مسيئة",
-    hint: "اذكر ما قيل أو فُعل.",
-    evidence: "recommended",
+    // مظهره عادي عمدًا: لا نوحي بأن التطبيق غير آمن. أولويته العالية تُحدَّد في الخادم (trigger) لا في الواجهة.
+    value: "child_safety",
+    label: "سلامة القاصرين (أقل من 18)",
+    hint: "اشرح ما حدث بوضوح. لا ترفق صورًا أو مقاطع تخص القاصرين.",
+    evidence: "none",
   },
   {
     value: "other",

@@ -40,7 +40,7 @@ const EN: Block[] = [
   },
   {
     h: "4. How to report (in-app feedback mechanism)",
-    p: "Every user can report a profile or a chat conversation directly inside the app using the Report button, choosing a reason and adding details. Child-safety reports receive the highest review priority. You can also contact us at the email below.",
+    p: "Every user can report another user directly inside the app: open the user's profile, tap the ⋮ menu, choose Report, select a reason, and add details and optional screenshots. Users can also send general feedback or complaints from the in-app menu (Feedback & Complaints) and track the status of their reports in the app (My Reports). Reports involving minors receive the highest review priority. You can also contact us at the email below.",
   },
   {
     h: "5. How we respond",
@@ -79,7 +79,7 @@ const AR: Block[] = [
   },
   {
     h: "4. كيفية الإبلاغ (آلية الإبلاغ داخل التطبيق)",
-    p: "يمكن لأي مستخدم الإبلاغ عن ملف شخصي أو محادثة من داخل التطبيق عبر زر «الإبلاغ» مع اختيار السبب وإضافة التفاصيل. بلاغات سلامة الأطفال لها أعلى أولوية مراجعة. ويمكن التواصل معنا عبر البريد أدناه.",
+    p: "يمكن لأي مستخدم الإبلاغ عن مستخدم آخر من داخل التطبيق: يفتح ملفه الشخصي ثم قائمة ⋮ ثم «إبلاغ»، ويختار السبب ويضيف التفاصيل ولقطات الشاشة (اختياريًا). ويمكنه أيضًا إرسال ملاحظات أو شكاوى عامة من القائمة الرئيسية («ملاحظات وشكاوى») ومتابعة حالة بلاغاته من «بلاغاتي وتنبيهاتي». تحظى البلاغات التي تخص القاصرين بأعلى أولوية مراجعة. ويمكن التواصل معنا عبر البريد أدناه.",
   },
   {
     h: "5. ماذا نفعل عند وصول بلاغ",

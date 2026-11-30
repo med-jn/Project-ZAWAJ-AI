@@ -105,7 +105,7 @@ export default function FeedbackPage() {
                 <MessageCircle size={18} />
               </div>
               <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)' }}>
-                شاركنا رأيك أو أبلغنا عن مشكلة دون مغادرة التطبيق. للإبلاغ عن مستخدم محدد استخدم زر «إبلاغ» في قائمة ⋮ داخل ملفه أو محادثته.
+                شاركنا رأيك أو أبلغنا عن مشكلة دون مغادرة التطبيق. للإبلاغ عن مستخدم محدد افتح ملفه الشخصي واستخدم زر «إبلاغ» في قائمة ⋮.
               </p>
             </div>
 

@@ -1,14 +1,15 @@
 'use client';
 /**
- * 📁 app/reports/page.tsx — ZAWAJ AI
- * مركز البلاغات: بلاغاتي (الحالة + التاريخ + الرقم المرجعي) + تنبيهات حسابي (تحذيرات وإجراءات الإشراف)
- * خصوصية: لا تُعرض هنا بلاغات الآخرين ضدك ولا هوية أي مُبلِّغ ولا ملاحظات المشرفين.
+ * 📁 app/reports/page.tsx — ZAWAJ AI  (v3)
+ * مركز البلاغات: بلاغاتي (آخر 10) + تنبيهات حسابي (آخر 10، بدرجات: تنبيه/تحذير/تقييد) + الطعن لمرة واحدة.
+ * تنظيم: صفوف مضغوطة، عنصر واحد مفتوح في كل مرة، والخادم يعيد 10 صفوف فقط (لا تكديس بيانات).
+ * خصوصية: لا تُعرض بلاغات الآخرين ضدك ولا هوية أي مُبلِّغ ولا ملاحظات المشرفين.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Check, Clock, Flag, MessageCircle, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, Clock, Flag, MessageCircle, ShieldAlert, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import PageHeader from '@/components/layout/PageHeader';
 
@@ -40,7 +41,7 @@ type Notice = {
 };
 
 const REASON_LABELS: Record<string, string> = {
-  child_safety: 'استغلال أو إساءة تخص قاصرًا',
+  child_safety: 'سلامة القاصرين',
   underage: 'عمر غير حقيقي',
   fake_identity: 'انتحال أو معلومات غير حقيقية',
   inappropriate_photos: 'صور غير مناسبة',
@@ -53,23 +54,12 @@ const REASON_LABELS: Record<string, string> = {
   other: 'سبب آخر',
 };
 
-const TARGET_LABELS: Record<string, string> = {
-  profile: 'ملف شخصي',
-  message: 'رسالة',
-  conversation: 'محادثة',
-  image: 'صورة',
-  voice: 'رسالة صوتية',
-  call: 'مكالمة',
-  story: 'قصة',
-  other: 'أخرى',
-};
-
 // حالات البلاغ كما تُعرض لصاحبه (لا نكشف تفاصيل الإجراء ضد الطرف الآخر)
-const STATUS: Record<string, { label: string; hint: string; color: string; icon: any }> = {
-  pending:       { label: 'قيد الانتظار',       hint: 'استلمنا بلاغك وهو بانتظار المراجعة.',            color: '#eab308', icon: Clock },
-  investigating: { label: 'قيد المراجعة',       hint: 'يراجع فريق الإشراف بلاغك الآن.',                color: '#38bdf8', icon: ShieldAlert },
-  resolved:      { label: 'اكتملت المعالجة',     hint: 'اتخذنا الإجراء المناسب وفق سياسات التطبيق.',    color: '#22c55e', icon: Check },
-  rejected:      { label: 'لم تتبيّن مخالفة',    hint: 'لم نجد مخالفة لسياسات التطبيق. يمكنك تقديم بلاغ جديد بأدلة إضافية.', color: '#9ca3af', icon: X },
+const STATUS: Record<string, { label: string; hint: string; color: string; icon: any; open: boolean }> = {
+  pending:       { label: 'قيد الانتظار',    hint: 'استلمنا بلاغك وهو بانتظار المراجعة.',         color: '#eab308', icon: Clock,       open: true  },
+  investigating: { label: 'قيد المراجعة',    hint: 'يراجع فريق الإشراف بلاغك الآن.',             color: '#38bdf8', icon: ShieldAlert, open: true  },
+  resolved:      { label: 'اكتملت المعالجة', hint: 'اتخذنا الإجراء المناسب وفق سياسات التطبيق.', color: '#22c55e', icon: Check,       open: false },
+  rejected:      { label: 'لم تتبيّن مخالفة', hint: 'لم نجد مخالفة لسياسات التطبيق. يمكنك تقديم بلاغ جديد بأدلة إضافية.', color: '#9ca3af', icon: X, open: false },
 };
 
 // الدرجات: تنبيه (أصفر) / تحذير (برتقالي) / تقييد (أحمر) — ورفع القيد (أخضر)
@@ -94,7 +84,7 @@ const refLabel = (n: number | null, id: string) =>
 
 const fmtDate = (iso: string) => {
   try {
-    return new Date(iso).toLocaleDateString('ar', { year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(iso).toLocaleDateString('ar', { year: 'numeric', month: 'short', day: 'numeric' });
   } catch {
     return iso.slice(0, 10);
   }
@@ -107,6 +97,7 @@ export default function ReportsCenterPage() {
   const [error, setError] = useState<string | null>(null);
   const [reports, setReports] = useState<MyReport[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null); // عنصر واحد مفتوح في كل مرة
 
   // الطعن (مرة واحدة لكل بند)
   const [appealFor, setAppealFor] = useState<Notice | null>(null);
@@ -120,12 +111,9 @@ export default function ReportsCenterPage() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { router.replace('/login'); return; }
 
-    const [r, n] = await Promise.all([
-      supabase.rpc('my_reports'),
-      supabase.rpc('my_notices'),
-    ]);
+    const [r, n] = await Promise.all([supabase.rpc('my_reports'), supabase.rpc('my_notices')]);
 
-    if (r.error) setError('تعذّر تحميل بلاغاتك. حاول لاحقًا.');
+    if (r.error || n.error) setError('تعذّر تحميل البيانات. حاول لاحقًا.');
     setReports((r.data as MyReport[]) ?? []);
     setNotices((n.data as Notice[]) ?? []);
     setLoading(false);
@@ -157,9 +145,20 @@ export default function ReportsCenterPage() {
     load();
   }
 
+  const active = reports.filter((r) => STATUS[r.status ?? 'pending']?.open ?? true).length;
+  const done = reports.length - active;
+  const needAttention = notices.filter(
+    (n) => !n.withdrawn_at && n.kind !== 'restored' && n.kind !== 'reinstated' && n.severity !== 'notice',
+  ).length;
+
+  const card: React.CSSProperties = {
+    borderRadius: 'var(--radius-md)', background: 'var(--bg-soft)',
+    border: '1px solid var(--glass-border)', overflow: 'hidden',
+  };
+
   const tabBtn = (key: 'mine' | 'notices', label: string, count: number) => (
     <button
-      onClick={() => setTab(key)}
+      onClick={() => { setTab(key); setOpenId(null); }}
       style={{
         flex: 1, padding: 'var(--sp-3)', borderRadius: 'var(--radius-sm)', cursor: 'pointer',
         border: `1px solid ${tab === key ? 'var(--color-primary)' : 'var(--glass-border)'}`,
@@ -180,10 +179,15 @@ export default function ReportsCenterPage() {
     </button>
   );
 
-  const card: React.CSSProperties = {
-    borderRadius: 'var(--radius-md)', background: 'var(--bg-soft)',
-    border: '1px solid var(--glass-border)', padding: 'var(--sp-4)',
-  };
+  const pill = (text: string, color: string) => (
+    <span style={{ padding: '2px 9px', borderRadius: 99, fontSize: 'var(--text-xs)', fontWeight: 700, color, background: `${color}1f`, whiteSpace: 'nowrap' }}>
+      {text}
+    </span>
+  );
+
+  const chevron = (open: boolean) => (
+    <ChevronLeft size={16} style={{ color: 'var(--text-tertiary)', flexShrink: 0, transition: 'transform .2s', transform: open ? 'rotate(-90deg)' : 'none' }} />
+  );
 
   return (
     <main style={{ minHeight: '100dvh', background: 'var(--bg-main)', paddingTop: 'var(--header-h-safe)', paddingBottom: 'calc(var(--nav-h-safe) + var(--sp-4))' }}>
@@ -192,8 +196,8 @@ export default function ReportsCenterPage() {
       <div style={{ maxWidth: 480, margin: '0 auto', padding: 'var(--sp-4)', display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)', direction: 'rtl' }}>
 
         <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
-          {tabBtn('mine', 'بلاغاتي', reports.length)}
-          {tabBtn('notices', 'تنبيهات حسابي', notices.length)}
+          {tabBtn('mine', 'بلاغاتي', active)}
+          {tabBtn('notices', 'تنبيهات حسابي', needAttention)}
         </div>
 
         {loading ? (
@@ -202,125 +206,167 @@ export default function ReportsCenterPage() {
               style={{ width: 28, height: 28, borderRadius: '50%', border: '2.5px solid var(--color-accent)', borderTopColor: 'transparent' }} />
           </div>
         ) : error ? (
-          <div style={{ ...card, display: 'flex', gap: 'var(--sp-3)', alignItems: 'center', color: '#f87171', fontSize: 'var(--text-sm)' }}>
+          <div style={{ ...card, padding: 'var(--sp-4)', display: 'flex', gap: 'var(--sp-3)', alignItems: 'center', color: '#f87171', fontSize: 'var(--text-sm)' }}>
             <AlertTriangle size={18} /> {error}
           </div>
         ) : (
           <AnimatePresence mode="wait">
             {tab === 'mine' ? (
               <motion.div key="mine" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+
                 {reports.length === 0 ? (
-                  <div style={{ ...card, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)', lineHeight: 'var(--lh-relaxed)' }}>
-                    <Flag size={28} style={{ margin: '0 auto var(--sp-2)', display: 'block', opacity: 0.6 }} />
+                  <div style={{ ...card, padding: 'var(--sp-5)', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)', lineHeight: 'var(--lh-relaxed)' }}>
+                    <Flag size={26} style={{ margin: '0 auto var(--sp-2)', display: 'block', opacity: 0.6 }} />
                     لم ترسل أي بلاغ بعد.
-                    <br />يمكنك الإبلاغ عن أي ملف أو محادثة من قائمة ⋮ داخلها.
+                    <br />يمكنك الإبلاغ عن مستخدم من قائمة ⋮ في صفحة ملفه الشخصي.
                   </div>
-                ) : reports.map((r) => {
-                  const st = STATUS[r.status ?? 'pending'] ?? STATUS.pending;
-                  const StIcon = st.icon;
-                  return (
-                    <div key={r.id} style={card}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 'var(--sp-2)' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 800, color: 'var(--text-tertiary)', letterSpacing: 0.5, direction: 'ltr' }}>
-                          {refLabel(r.ref_no, r.id)}
-                        </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 99,
-                          fontSize: 'var(--text-xs)', fontWeight: 700, color: st.color, background: `${st.color}1f` }}>
-                          <StIcon size={13} /> {st.label}
-                        </span>
-                      </div>
+                ) : (
+                  <>
+                    <p style={{ margin: '0 2px', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
+                      آخر {reports.length} بلاغ · {active} قيد المتابعة · {done} مكتمل
+                    </p>
 
-                      <p style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 800, color: 'var(--text-main)' }}>
-                        {REASON_LABELS[r.reason ?? ''] ?? r.reason ?? '—'}
-                      </p>
-                      <p style={{ margin: '4px 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                        {TARGET_LABELS[r.target_type ?? 'profile'] ?? 'ملف شخصي'} · {fmtDate(r.created_at)}
-                        {(r.attachments_count ?? 0) > 0 ? ` · ${r.attachments_count} لقطة شاشة` : ''}
-                      </p>
+                    {reports.map((r) => {
+                      const st = STATUS[r.status ?? 'pending'] ?? STATUS.pending;
+                      const StIcon = st.icon;
+                      const isOpen = openId === r.id;
+                      return (
+                        <div key={r.id} style={card}>
+                          <button
+                            onClick={() => setOpenId(isOpen ? null : r.id)}
+                            style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+                              padding: 'var(--sp-3) var(--sp-4)', display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', textAlign: 'right' }}
+                          >
+                            <span style={{ width: 34, height: 34, borderRadius: '50%', background: `${st.color}1f`, color: st.color,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <StIcon size={16} />
+                            </span>
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--text-main)',
+                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {REASON_LABELS[r.reason ?? ''] ?? r.reason ?? '—'}
+                              </span>
+                              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
+                                <span style={{ direction: 'ltr', display: 'inline-block' }}>{refLabel(r.ref_no, r.id)}</span> · {fmtDate(r.created_at)}
+                              </span>
+                            </span>
+                            {pill(st.label, st.color)}
+                            {chevron(isOpen)}
+                          </button>
 
-                      {r.details && (
-                        <p style={{ margin: 'var(--sp-3) 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)',
-                          display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                          {r.details}
-                        </p>
-                      )}
-
-                      <p style={{ margin: 'var(--sp-3) 0 0', paddingTop: 'var(--sp-3)', borderTop: '1px solid var(--glass-border)',
-                        fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', lineHeight: 'var(--lh-relaxed)' }}>
-                        {st.hint}
-                        {r.updated_at && r.updated_at !== r.created_at ? ` (آخر تحديث: ${fmtDate(r.updated_at)})` : ''}
-                      </p>
-                    </div>
-                  );
-                })}
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                                style={{ overflow: 'hidden' }}>
+                                <div style={{ padding: '0 var(--sp-4) var(--sp-4)', borderTop: '1px solid var(--glass-border)' }}>
+                                  {r.details && (
+                                    <p style={{ margin: 'var(--sp-3) 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)', whiteSpace: 'pre-wrap' }}>
+                                      {r.details}
+                                    </p>
+                                  )}
+                                  <p style={{ margin: 'var(--sp-3) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', lineHeight: 'var(--lh-relaxed)' }}>
+                                    {(r.attachments_count ?? 0) > 0 ? `${r.attachments_count} لقطة شاشة مرفقة · ` : ''}
+                                    {st.hint}
+                                    {r.updated_at && r.updated_at !== r.created_at ? ` (آخر تحديث: ${fmtDate(r.updated_at)})` : ''}
+                                  </p>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
               </motion.div>
             ) : (
               <motion.div key="notices" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
-                {notices.length === 0 ? (
-                  <div style={{ ...card, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)', lineHeight: 'var(--lh-relaxed)' }}>
-                    <Check size={28} style={{ margin: '0 auto var(--sp-2)', display: 'block', color: '#22c55e' }} />
-                    لا توجد تحذيرات أو إجراءات على حسابك. حسابك بحالة جيدة.
-                  </div>
-                ) : notices.map((n) => {
-                  const ns = noticeStyle(n);
-                  const lift = n.kind === 'restored' || n.kind === 'reinstated';
-                  const withdrawn = !!n.withdrawn_at;
-                  const ap = n.appeal_status ? APPEAL_STATUS[n.appeal_status] : null;
-                  return (
-                    <div key={n.id} style={{ ...card, borderColor: `${ns.color}55`, opacity: withdrawn ? 0.65 : 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 'var(--sp-2)' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ padding: '3px 10px', borderRadius: 99, fontSize: 'var(--text-xs)', fontWeight: 800, color: ns.color, background: `${ns.color}1f` }}>
-                            {ns.label}
-                          </span>
-                          {withdrawn && (
-                            <span style={{ padding: '3px 10px', borderRadius: 99, fontSize: 'var(--text-xs)', fontWeight: 700, color: '#9ca3af', background: 'rgba(156,163,175,0.15)' }}>
-                              ملغى
-                            </span>
-                          )}
-                        </span>
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>{fmtDate(n.created_at)}</span>
-                      </div>
-                      <p style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 800, color: 'var(--text-main)' }}>{n.title}</p>
-                      <p style={{ margin: 'var(--sp-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)' }}>
-                        {n.message}
-                      </p>
+                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
 
-                      {!lift && !withdrawn && (
-                        <div style={{ marginTop: 'var(--sp-3)', paddingTop: 'var(--sp-3)', borderTop: '1px solid var(--glass-border)' }}>
-                          {ap ? (
-                            <>
-                              <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 99, fontSize: 'var(--text-xs)', fontWeight: 700, color: ap.color, background: `${ap.color}1f` }}>
-                                {ap.label}
+                {notices.length === 0 ? (
+                  <div style={{ ...card, padding: 'var(--sp-5)', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)', lineHeight: 'var(--lh-relaxed)' }}>
+                    <Check size={26} style={{ margin: '0 auto var(--sp-2)', display: 'block', color: '#22c55e' }} />
+                    لا توجد تنبيهات أو إجراءات على حسابك. حسابك بحالة جيدة.
+                  </div>
+                ) : (
+                  <>
+                    <p style={{ margin: '0 2px', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
+                      آخر {notices.length} تنبيه
+                    </p>
+
+                    {notices.map((n) => {
+                      const ns = noticeStyle(n);
+                      const lift = n.kind === 'restored' || n.kind === 'reinstated';
+                      const withdrawn = !!n.withdrawn_at;
+                      const ap = n.appeal_status ? APPEAL_STATUS[n.appeal_status] : null;
+                      const isOpen = openId === n.id;
+                      return (
+                        <div key={n.id} style={{ ...card, borderColor: `${ns.color}44`, opacity: withdrawn ? 0.65 : 1 }}>
+                          <button
+                            onClick={() => setOpenId(isOpen ? null : n.id)}
+                            style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+                              padding: 'var(--sp-3) var(--sp-4)', display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', textAlign: 'right' }}
+                          >
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--text-main)',
+                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {n.title}
                               </span>
-                              {n.appeal_response && (
-                                <p style={{ margin: 'var(--sp-2) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)' }}>
-                                  رد الإشراف: {n.appeal_response}
-                                </p>
-                              )}
-                            </>
-                          ) : (
-                            <button
-                              onClick={() => { setAppealFor(n); setAppealText(''); setAppealErr(null); }}
-                              style={{ background: 'none', border: `1px solid ${ns.color}66`, color: ns.color, borderRadius: 99, padding: '6px 14px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'var(--text-xs)', fontWeight: 700 }}
-                            >
-                              تقديم طعن (مرة واحدة)
-                            </button>
-                          )}
+                              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
+                                {fmtDate(n.created_at)}{withdrawn ? ' · ملغى' : ''}
+                              </span>
+                            </span>
+                            {pill(ns.label, ns.color)}
+                            {chevron(isOpen)}
+                          </button>
+
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                                style={{ overflow: 'hidden' }}>
+                                <div style={{ padding: '0 var(--sp-4) var(--sp-4)', borderTop: '1px solid var(--glass-border)' }}>
+                                  <p style={{ margin: 'var(--sp-3) 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)' }}>
+                                    {n.message}
+                                  </p>
+
+                                  {!lift && !withdrawn && (
+                                    <div style={{ marginTop: 'var(--sp-3)' }}>
+                                      {ap ? (
+                                        <>
+                                          {pill(ap.label, ap.color)}
+                                          {n.appeal_response && (
+                                            <p style={{ margin: 'var(--sp-2) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--lh-relaxed)' }}>
+                                              رد الإشراف: {n.appeal_response}
+                                            </p>
+                                          )}
+                                        </>
+                                      ) : (
+                                        <button
+                                          onClick={() => { setAppealFor(n); setAppealText(''); setAppealErr(null); }}
+                                          style={{ background: 'none', border: `1px solid ${ns.color}66`, color: ns.color, borderRadius: 99, padding: '6px 14px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'var(--text-xs)', fontWeight: 700 }}
+                                        >
+                                          تقديم طعن (مرة واحدة)
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
         )}
 
         {/* التواصل والملاحظات */}
-        <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+        <div style={{ ...card, padding: 'var(--sp-4)', display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
           <button
             onClick={() => router.push('/feedback/')}
             className="btn-premium"

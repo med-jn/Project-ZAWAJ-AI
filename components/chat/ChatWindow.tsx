@@ -18,8 +18,6 @@ import { useGiftCoins }         from '@/hooks/useGiftCoins';
 import OnlineDot                from '@/components/profile/OnlineDot';
 import VoiceRecorder            from './VoiceRecorder';
 import VoiceMessageBubble       from './VoiceMessageBubble';
-import ReportSheet              from '@/components/security/ReportSheet';
-import UserActionsMenu from '@/components/security/UserActionsMenu';
 
 function msgTime(dateStr: string): string {
   const d    = new Date(dateStr);
@@ -309,21 +307,6 @@ export default function ChatWindow({ conversationId, currentUserId, recipient, o
           </div>
         </button>
 
-        <div style={{ position: 'relative', flexShrink: 0 }}>
-          <button onClick={() => setShowMenu(v => !v)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
-            <MoreVertical size={20} />
-          </button>
-          <UserActionsMenu
-            open={showMenu}
-            onClose={() => setShowMenu(false)}
-            onReport={() => setShowReport(true)}
-            onBlock={handleBlock}
-            blocked={isBlocked}
-            placement="bottom"
-            targetName={(recipient as any)?.full_name}
-          />
-        </div>
-
         <button onClick={onBack} style={{ background: 'transparent', border: 'none', cursor: 'pointer', width: 44, height: 44, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-main)' }}>
           <ArrowLeft size={22} />
         </button>
@@ -424,7 +407,6 @@ export default function ChatWindow({ conversationId, currentUserId, recipient, o
         )}
       </div>
 
-      <ReportSheet open={showReport} onClose={() => setShowReport(false)} reportedUserId={recipient.id} targetType="conversation" targetId={conversationId} />
     </div>
   );
 }
