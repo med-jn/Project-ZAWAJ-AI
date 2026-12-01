@@ -25,9 +25,17 @@ let sessionCount = 0;
 let pendingCallback: (() => void) | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
+// إعادة المحاولة بتباعد متزايد (30ث ← 60ث ← … ← 5د) كي لا نُغرق AdMob بطلبات
+// عند غياب الإعلانات (No fill). يُعاد الضبط عند أول نجاح.
+const RETRY_MIN_MS = 30_000;
+const RETRY_MAX_MS = 5 * 60_000;
+let retryDelay = RETRY_MIN_MS;
+
 function scheduleRetry() {
   if (retryTimer) return;
-  retryTimer = setTimeout(() => { retryTimer = null; preloadInterstitial(); }, 30_000);
+  const delay = retryDelay;
+  retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
+  retryTimer = setTimeout(() => { retryTimer = null; preloadInterstitial(); }, delay);
 }
 
 function finish() {
@@ -49,7 +57,7 @@ function setupListeners(): Promise<void> {
       const E: any = (mod as any).InterstitialAdPluginEvents ?? {};
 
       await AdMob.addListener(E.Loaded         ?? 'interstitialAdLoaded',
-        () => { isReady = true; isPreparing = false; });
+        () => { isReady = true; isPreparing = false; retryDelay = RETRY_MIN_MS; });
       await AdMob.addListener(E.FailedToLoad   ?? 'interstitialAdFailedToLoad',
         (e: any) => {
           console.error('[AdManager] load failed:', e);
@@ -77,11 +85,12 @@ export async function preloadInterstitial() {
     // prepareInterstitial تنتهي بعد اكتمال التحميل
     isReady = true;
     isPreparing = false;
+    retryDelay = RETRY_MIN_MS;
     console.log('[AdManager] interstitial ready');
   } catch (e) {
     isReady = false;
     isPreparing = false;
-    console.error('[AdManager] preload error:', e);
+    console.error(`[AdManager] preload error code=${(e as any)?.code} message=${(e as any)?.message}`, e);
     scheduleRetry();
   }
 }

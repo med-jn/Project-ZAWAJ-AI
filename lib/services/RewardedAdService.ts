@@ -30,6 +30,16 @@ let currentBaseline: string | null = null; // آخر حدث مكافأة قبل 
 let rewardedThisShow = false;
 let bonusOffered     = false;
 let listenersP: Promise<void> | null = null;
+let lastLoadError: unknown = null; // آخر خطأ تحميل وصل من حدث AdMob (يحمل الكود)
+
+/** يستخرج الكود والرسالة من أي شكل خطأ (حدث الإضافة أو rejection) */
+function adErrorInfo(e: any) {
+  let raw = '';
+  try { raw = JSON.stringify(e, ['code', 'message', 'errorCode', 'errorMessage', 'name', 'data']) ?? ''; } catch {}
+  const code    = e?.code ?? e?.errorCode ?? e?.data?.code ?? null;
+  const message = String(e?.message ?? e?.errorMessage ?? (typeof e === 'string' ? e : ''));
+  return { code, message, raw };
+}
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -118,12 +128,18 @@ function setupListeners(): Promise<void> {
         rewardedThisShow = false;
       });
 
+      await AdMob.addListener(R.FailedToLoad ?? 'onRewardedVideoAdFailedToLoad', (e: any) => {
+        lastLoadError = e;
+        console.error('[Reward] failed to load (event):', JSON.stringify(e));
+      });
+
       await AdMob.addListener(R.FailedToShow ?? 'onRewardedVideoAdFailedToShow', (e: any) => {
         console.error('[Reward] failed to show:', e);
         adState.fullscreenShowing = false;
         rewardedThisShow = false;
         setStatus('idle');
-        toast.error('تعذر عرض الإعلان، حاول مجدداً.');
+        // لا toast هنا: وعد showRewardVideoAd يُرفض أيضاً ويعالجه catch في showRewardedAd
+        // (وإلا يظهر التنبيه مرتين)
       });
     })().catch((e) => { listenersP = null; throw e; });
   }
@@ -148,10 +164,15 @@ export async function showRewardedAd(isBonus = false) {
   if (!isBonus) bonusOffered = false;
 
   setStatus('loading');
+  lastLoadError = null;
+  let step = 'init';
   try {
     await setupListeners();
-    currentBaseline = await fetchBaseline(user.id);
+    step = 'baseline';
+    // فشل هذه القراءة لا يجب أن يمنع عرض الإعلان
+    currentBaseline = await fetchBaseline(user.id).catch(() => null);
 
+    step = 'prepare';
     const { AdMob } = await loadAdMob();
     await AdMob.prepareRewardVideoAd({
       adId:      REWARDED_ID,
@@ -160,13 +181,31 @@ export async function showRewardedAd(isBonus = false) {
       ssv: { userId: user.id, customData: isBonus ? 'bonus' : 'normal' },
     });
 
+    step = 'show';
     adState.fullscreenShowing = true;
     setStatus('showing');
     await AdMob.showRewardVideoAd();
   } catch (e) {
-    console.error('[Reward] ad flow failed:', e);
+    // في الإصدار 8.x: showRewardVideoAd() تُرفض برمز REWARDED_AD_CANCELLED إذا أغلق
+    // المستخدم الإعلان قبل نيل المكافأة. هذا ليس فشل تحميل ولا يستحق رسالة خطأ.
+    if (String(adErrorInfo(e).code ?? '') === 'REWARDED_AD_CANCELLED') {
+      adState.fullscreenShowing = false;
+      setStatus('idle');
+      toast('أُغلق الإعلان قبل انتهائه، فلم تُمنح المكافأة.');
+      return;
+    }
+
+    // حدث FailedToLoad يحمل الكود الحقيقي غالباً، فنفضّله على الـ rejection
+    const info = adErrorInfo(lastLoadError ?? e);
+    console.error(`[Reward] ad flow failed at step="${step}"`, JSON.stringify(info), 'rejection:', JSON.stringify(adErrorInfo(e)));
     adState.fullscreenShowing = false;
     setStatus('idle');
-    toast.error('تعذر تحميل الإعلان حالياً، حاول مجدداً بعد قليل.');
+
+    const code = String(info.code ?? '');
+    const text =
+      code === '3' || /no fill/i.test(info.message) ? 'لا يتوفر إعلان مناسب حالياً، حاول بعد قليل.' :
+      code === '2' || /network/i.test(info.message) ? 'تحقق من اتصالك بالإنترنت ثم حاول مجدداً.' :
+      'تعذر تحميل الإعلان حالياً، حاول مجدداً بعد قليل.';
+    toast.error(text, { description: `رمز: ${step}${code ? ' / ' + code : ''}` });
   }
 }
