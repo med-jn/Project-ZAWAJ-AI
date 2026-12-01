@@ -7,6 +7,7 @@ import Navbar        from '@/components/layout/Navbar';
 import PageHeader    from '@/components/layout/PageHeader';
 import TopBar        from '@/components/layout/TopBar';
 import MatchListener from '@/components/MatchListener';
+import OutOfCoinsSheet from '@/components/wallet/OutOfCoinsSheet';
 
 import { useNativeAndroid }     from '@/hooks/useNativeAndroid';
 import { useSystemScale }       from '@/hooks/useSystemScale';
@@ -103,6 +104,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   return (
     <>
       {!isAuth && <MatchListener />}
+      {!isAuth && <OutOfCoinsSheet />}
 
       {!isAuth && !isChat && isHome      && <TopBar />}
       {!isAuth && !isChat && !isHome     && (

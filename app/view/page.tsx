@@ -27,6 +27,7 @@ import {
 import { getSpecialtyLabel } from '@/constants/occupations';
 import ChatWindow           from '@/components/chat/ChatWindow';
 import { useGiftCoins }     from '@/hooks/useGiftCoins';
+import { notifyOutOfCoins } from '@/lib/services/outOfCoins';
 
 // ── مكونات العرض ─────────────────────────────────────────────
 function Row({ icon, label, value }: {
@@ -142,13 +143,7 @@ function ViewContent() {
 
     // تحقق من الرصيد قبل الفتح
     if (!canAfford('view')) {
-      import('sonner').then(({ toast }) => {
-        toast.error('نقاطك لا تكفي لفتح الملف', {
-          description: 'تحتاج 1 نقطة',
-          action: { label: 'اكسب نقاط', onClick: () => { window.location.href = '/points'; } },
-          duration: 4000,
-        });
-      });
+      notifyOutOfCoins('view'); // لوحة نفاد الرصيد تظهر في الصفحة السابقة
       router.back();
       return;
     }
@@ -181,7 +176,7 @@ function ViewContent() {
       ]);
     } else {
       // إعجاب → خصم 5 نقاط
-      if (!canAfford('like')) { setLiking(false); return; }
+      if (!canAfford('like')) { notifyOutOfCoins('like'); setLiking(false); return; }
       setLiked(true); // optimistic
       const ok = await deduct({ action: 'like', target_id: userId, notes: 'إعجاب بملف شخصي' });
       if (!ok) { setLiked(false); setLiking(false); return; }

@@ -26,6 +26,7 @@ import { MapPin, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { supabase }     from '@/lib/supabase/client';
 import { useGiftCoins } from '@/hooks/useGiftCoins';
 import { showInterstitialThenRun } from '@/lib/services/AdManager';
+import { notifyOutOfCoins } from '@/lib/services/outOfCoins';
 import ActionButtons    from './ActionButtons';
 
 const BTN_SIZE = 66;
@@ -109,20 +110,7 @@ export default function UserCard({ userData: u, nextUserPhoto, onNext }: UserCar
     const action = dir === 1 ? 'like' : 'pass';
 
     if (!canAfford(action)) {
-      const cost = action === 'like' ? 5 : 1;
-      import('sonner').then(({ toast }) => {
-        toast.error(
-          action === 'like' ? 'نقاطك لا تكفي للإعجاب' : 'نقاطك لا تكفي للتخطي',
-          {
-            description: `تحتاج ${cost} نقاط`,
-            action: {
-              label:   'اكسب نقاط',
-              onClick: () => { window.location.href = '/points'; },
-            },
-            duration: 4000,
-          },
-        );
-      });
+      notifyOutOfCoins(action); // لوحة نفاد الرصيد + عرض إعلان المكافأة
       animate(x, 0, { type: 'spring', stiffness: 420, damping: 32 });
       return;
     }

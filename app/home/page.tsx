@@ -4,7 +4,7 @@
  * ✅ جلب show_photos من profiles وتمريره لـ UserCard
  * ✅ الاستيرادات من @/components/filter/types
  * ✅ دعم فلتر المسافة الجغرافية (radiusKm / searchLat / searchLon)
- * ✅ إعلان Interstitial تلقائي كل 8 بطاقات (مُدار عبر AdManager)
+ * ✅ إعلان Interstitial تلقائي كل 10 بطاقات (مُدار عبر AdManager)
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -35,7 +35,7 @@ const LS_FHASH_KEY = (uid: string) => `zawaj_fhash_${uid}`;
 const QUEUE_TTL    = 2 * 60 * 60 * 1000;
 
 // ── إعداد الإعلان التلقائي ────────────────────────────────
-const CARDS_PER_INTERSTITIAL = 8; // كل كم بطاقة يظهر الإعلان
+const CARDS_PER_INTERSTITIAL = 10; // كل كم بطاقة يظهر الإعلان (إعجاب أو تخطي، عند وجود رصيد)
 
 function lsGet<T>(key: string, fallback: T): T {
   try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; }
@@ -243,10 +243,13 @@ export default function HomePage() {
     if (!currentUser || !uidRef.current) return;
 
     // ── عدّاد الإعلان التلقائي: كل CARDS_PER_INTERSTITIAL بطاقة ──
+    // handleNext لا يُستدعى عند عجز الرصيد، فالعدّ يشمل فقط البطاقات المنفَّذة فعلاً.
+    // لا نُصفّر العدّاد إلا إذا عُرض الإعلان فعلاً (إن منعه التردد نحاول في البطاقة التالية).
     swipeCountRef.current += 1;
     if (swipeCountRef.current >= CARDS_PER_INTERSTITIAL) {
-      swipeCountRef.current = 0;
-      showInterstitialIfReady(); // لا ينتظر، لا يؤخر أي شيء — يعرض فقط إن كان جاهزاً ومسموحاً بالتردد
+      showInterstitialIfReady().then(shown => {
+        if (shown) swipeCountRef.current = 0;
+      });
     }
 
     setCurrentIndex(prevIdx => {

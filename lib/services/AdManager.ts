@@ -1,145 +1,156 @@
 'use client';
 /**
- * 📁 lib/services/AdManager.ts — ZAWAJ AI
- * ✅ مدير موحّد لإعلانات Interstitial
- * ✅ Preload دائم — الإعلان جاهز قبل الحاجة إليه (لا فجوة انتظار)
- * ✅ Cooldown مشترك بين كل نقاط التفعيل (سحب البطاقات + فتح الملف الكامل)
- * ✅ سقف يومي/جلسة يحمي من الإفراط
+ * 📁 lib/services/AdManager.ts — ZAWAJ AI v2 (يستبدل الملف القديم)
+ * ✅ أسماء الأحداث من enum الحزمة نفسها (لا نصوص مكتوبة يدوياً)
+ * ✅ isReady يُضبط بعد نجاح prepareInterstitial حتى لو لم يصل حدث Loaded
+ * ✅ إعادة تحميل تلقائية عند الفشل
+ * ✅ لا يتعارض مع إعلان المكافأة (adState)
+ * ✅ watchdog: لا يمكن أن يعلق الانتقال إذا لم يصل حدث الإغلاق
  */
-import { Capacitor } from '@capacitor/core';
+import {
+  IS_NATIVE, loadAdMob, initAdMob, adState,
+  INTERSTITIAL_ID, INTERSTITIAL_IS_TEST,
+} from './admobCore';
 
-const IS_NATIVE = Capacitor.isNativePlatform();
+// ── إعدادات التردد ───────────────────────────────────────────
+const MIN_INTERVAL_MS = 30_000; // أقل فاصل بين إعلانين Interstitial
+const MAX_PER_SESSION = 30;
 
-const INTERSTITIAL_AD_UNIT_ID =
-  process.env.NEXT_PUBLIC_ADMOB_INTERSTITIAL_ID
-  ?? 'ca-app-pub-3940256099942544/1033173712'; // ← Google test ID الرسمي
-
-// ── إعدادات التردد (عدّلها بحرية) ──────────────────────────
-const MIN_INTERVAL_MS   = 45_000; // أقل فاصل زمني بين إعلانين تلقائيين (45 ثانية)
-const MAX_PER_SESSION   = 20;     // سقف أقصى لكل جلسة استخدام (حماية من الإفراط)
-
-type AdMobType = typeof import('@capacitor-community/admob').AdMob;
-
-let admob: AdMobType | null = null;
-let listenersReady = false;
-let isPreparing     = false;
-let isReady         = false;
-let isShowing        = false;
-let lastShownAt      = 0;
-let sessionCount     = 0;
+let listenersP: Promise<void> | null = null;
+let isPreparing = false;
+let isReady     = false;
+let isShowing   = false;
+let lastShownAt = 0;
+let sessionCount = 0;
 let pendingCallback: (() => void) | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-async function getAdMob(): Promise<AdMobType> {
-  if (!admob) {
-    const { AdMob } = await import('@capacitor-community/admob');
-    admob = AdMob;
+function scheduleRetry() {
+  if (retryTimer) return;
+  retryTimer = setTimeout(() => { retryTimer = null; preloadInterstitial(); }, 30_000);
+}
+
+function finish() {
+  isShowing = false;
+  adState.fullscreenShowing = false;
+  isReady = false;
+  preloadInterstitial(); // جهّز الإعلان التالي
+  const cb = pendingCallback;
+  pendingCallback = null;
+  cb?.();
+}
+
+function setupListeners(): Promise<void> {
+  if (!listenersP) {
+    listenersP = (async () => {
+      await initAdMob();
+      const mod = await loadAdMob();
+      const { AdMob } = mod;
+      const E: any = (mod as any).InterstitialAdPluginEvents ?? {};
+
+      await AdMob.addListener(E.Loaded         ?? 'interstitialAdLoaded',
+        () => { isReady = true; isPreparing = false; });
+      await AdMob.addListener(E.FailedToLoad   ?? 'interstitialAdFailedToLoad',
+        (e: any) => {
+          console.error('[AdManager] load failed:', e);
+          isReady = false; isPreparing = false; scheduleRetry();
+        });
+      await AdMob.addListener(E.Dismissed      ?? 'interstitialAdDismissed', finish);
+      await AdMob.addListener(E.FailedToShow   ?? 'interstitialAdFailedToShow',
+        (e: any) => { console.error('[AdManager] show failed:', e); finish(); });
+    })().catch((e) => { listenersP = null; throw e; });
   }
-  return admob;
+  return listenersP;
 }
 
-async function ensureInit() {
-  if (!IS_NATIVE || listenersReady) return;
-  listenersReady = true;
-
-  const AdMob = await getAdMob();
-  await AdMob.initialize({
-    requestTrackingAuthorization: false,
-    initializeForTesting: !process.env.NEXT_PUBLIC_ADMOB_INTERSTITIAL_ID,
-  });
-
-  AdMob.addListener('onInterstitialAdLoaded', () => {
-    isReady = true;
-    isPreparing = false;
-  });
-
-  AdMob.addListener('onInterstitialAdFailedToLoad', (e: any) => {
-    console.error('[AdManager] load failed:', e);
-    isReady = false;
-    isPreparing = false;
-  });
-
-  const finishAndResume = () => {
-    isShowing = false;
-    isReady = false;
-    // إعادة التحميل فوراً في الخلفية — دائماً إعلان جاهز للمرة القادمة
-    preloadInterstitial();
-    if (pendingCallback) {
-      const cb = pendingCallback;
-      pendingCallback = null;
-      cb();
-    }
-  };
-
-  AdMob.addListener('onInterstitialAdDismissed', finishAndResume);
-  AdMob.addListener('onInterstitialAdFailedToShow', (e: any) => {
-    console.error('[AdManager] show failed:', e);
-    finishAndResume();
-  });
-}
-
-/** حمّل إعلاناً مسبقاً (استدعِها عند بدء الجلسة، وتُستدعى تلقائياً بعد كل عرض) */
+/** حمّل إعلاناً مسبقاً (تُستدعى عند فتح الهوم وبعد كل عرض تلقائياً) */
 export async function preloadInterstitial() {
   if (!IS_NATIVE || isPreparing || isReady) return;
   isPreparing = true;
   try {
-    await ensureInit();
-    const AdMob = await getAdMob();
+    await setupListeners();
+    const { AdMob } = await loadAdMob();
     await AdMob.prepareInterstitial({
-      adId: INTERSTITIAL_AD_UNIT_ID,
-      isTesting: !process.env.NEXT_PUBLIC_ADMOB_INTERSTITIAL_ID,
+      adId:      INTERSTITIAL_ID,
+      isTesting: INTERSTITIAL_IS_TEST,
     });
+    // prepareInterstitial تنتهي بعد اكتمال التحميل
+    isReady = true;
+    isPreparing = false;
+    console.log('[AdManager] interstitial ready');
   } catch (e) {
+    isReady = false;
     isPreparing = false;
     console.error('[AdManager] preload error:', e);
+    scheduleRetry();
   }
 }
 
 function canShow(): boolean {
   if (!IS_NATIVE) return false;
-  if (isShowing || !isReady) return false;
+  if (isShowing || adState.fullscreenShowing || !isReady) return false;
   if (sessionCount >= MAX_PER_SESSION) return false;
   if (Date.now() - lastShownAt < MIN_INTERVAL_MS) return false;
   return true;
 }
 
-/** يعرض الإعلان إن كان جاهزاً ومسموحاً بالتردد، بدون أي التزام بمتابعة */
+async function doShow(): Promise<void> {
+  const { AdMob } = await loadAdMob();
+  isShowing = true;
+  adState.fullscreenShowing = true;
+  lastShownAt = Date.now();
+  sessionCount++;
+  await AdMob.showInterstitial();
+}
+
+/** يعرض الإعلان إن كان جاهزاً ومسموحاً. يرجع true إذا عُرض فعلاً. */
 export async function showInterstitialIfReady(): Promise<boolean> {
-  if (!canShow()) return false;
-  const AdMob = await getAdMob();
+  if (!canShow()) {
+    if (IS_NATIVE && !isReady) preloadInterstitial();
+    return false;
+  }
   try {
-    isShowing = true;
-    lastShownAt = Date.now();
-    sessionCount++;
-    await AdMob.showInterstitial();
+    await doShow();
     return true;
   } catch (e) {
-    isShowing = false;
     console.error('[AdManager] show error:', e);
+    isShowing = false;
+    adState.fullscreenShowing = false;
+    isReady = false;
+    preloadInterstitial();
     return false;
   }
 }
 
 /**
  * يعرض الإعلان (إن كان مؤهلاً) ثم ينفّذ onComplete بعد إغلاقه.
- * إن لم يكن الإعلان جاهزاً/مؤهلاً، ينفّذ onComplete فوراً بدون تأخير المستخدم.
- * ✅ مثالي لنقاط مثل "فتح الملف الكامل" حيث الانتقال يجب أن يحصل دائماً.
+ * إن لم يكن جاهزاً ينفّذ onComplete فوراً بلا تأخير.
  */
 export function showInterstitialThenRun(onComplete: () => void) {
-  if (!canShow()) { onComplete(); return; }
+  if (!canShow()) {
+    if (IS_NATIVE && !isReady) preloadInterstitial();
+    onComplete();
+    return;
+  }
 
-  pendingCallback = onComplete;
-  (async () => {
-    const AdMob = await getAdMob();
-    try {
-      isShowing = true;
-      lastShownAt = Date.now();
-      sessionCount++;
-      await AdMob.showInterstitial();
-    } catch (e) {
-      console.error('[AdManager] showThenRun error:', e);
-      isShowing = false;
-      pendingCallback = null;
-      onComplete();
-    }
-  })();
+  let done = false;
+  let wd: ReturnType<typeof setTimeout> | null = null;
+  const run = () => {
+    if (done) return;
+    done = true;
+    if (wd) clearTimeout(wd);
+    onComplete();
+  };
+  wd = setTimeout(run, 120_000); // شبكة أمان
+  pendingCallback = run;
+
+  doShow().catch((e) => {
+    console.error('[AdManager] showThenRun error:', e);
+    isShowing = false;
+    adState.fullscreenShowing = false;
+    isReady = false;
+    pendingCallback = null;
+    preloadInterstitial();
+    run();
+  });
 }

@@ -153,6 +153,48 @@ $$;
 ALTER FUNCTION "public"."admin_lookup_email"("p_email" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."appeal_notice"("p_notice_id" "uuid", "p_message" "text") RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  v_uid  uuid := auth.uid();
+  v_kind text;
+  v_id   uuid;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'unauthorized';
+  END IF;
+
+  SELECT kind INTO v_kind
+  FROM public.account_notices
+  WHERE id = p_notice_id AND user_id = v_uid AND withdrawn_at IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'notice_not_found';
+  END IF;
+  IF v_kind IN ('restored', 'reinstated') THEN
+    RAISE EXCEPTION 'notice_not_appealable';
+  END IF;
+  IF char_length(btrim(coalesce(p_message, ''))) < 10 THEN
+    RAISE EXCEPTION 'message_too_short';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.notice_appeals (notice_id, user_id, message)
+    VALUES (p_notice_id, v_uid, btrim(p_message))
+    RETURNING id INTO v_id;
+  EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'appeal_exists';
+  END;
+
+  RETURN v_id;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."appeal_notice"("p_notice_id" "uuid", "p_message" "text") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."apply_welcome_bonus"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     AS $$
@@ -1476,6 +1518,41 @@ $$;
 ALTER FUNCTION "public"."handle_payout_approved"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."my_notices"() RETURNS TABLE("id" "uuid", "kind" "text", "severity" "text", "title" "text", "message" "text", "created_at" timestamp with time zone, "withdrawn_at" timestamp with time zone, "appeal_status" "text", "appeal_response" "text", "appeal_created_at" timestamp with time zone)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  SELECT n.id, n.kind, n.severity, n.title, n.message, n.created_at, n.withdrawn_at,
+         a.status, a.admin_response, a.created_at
+  FROM public.account_notices n
+  LEFT JOIN public.notice_appeals a ON a.notice_id = n.id
+  WHERE n.user_id = auth.uid()
+  ORDER BY n.created_at DESC
+  LIMIT 10;
+$$;
+
+
+ALTER FUNCTION "public"."my_notices"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."my_reports"() RETURNS TABLE("id" "uuid", "ref_no" bigint, "reason" "text", "details" "text", "status" "text", "target_type" "text", "created_at" timestamp with time zone, "updated_at" timestamp with time zone, "attachments_count" integer)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  SELECT r.id, r.ref_no, r.reason, r.details,
+         CASE WHEN r.status IN ('warning_sent', 'banned') THEN 'resolved' ELSE r.status END,
+         r.target_type, r.created_at, r.updated_at,
+         (SELECT count(*)::int FROM public.report_attachments a WHERE a.report_id = r.id)
+  FROM public.reports r
+  WHERE r.reporter_id = auth.uid()
+  ORDER BY r.created_at DESC
+  LIMIT 10;
+$$;
+
+
+ALTER FUNCTION "public"."my_reports"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."nearby_profiles"("user_lat" double precision, "user_lon" double precision, "radius_km" integer, "target_gender" "text", "excluded_ids" "uuid"[] DEFAULT '{}'::"uuid"[], "p_marital_status" integer[] DEFAULT '{}'::integer[], "p_education_level" integer[] DEFAULT '{}'::integer[], "p_religious_commitment" integer[] DEFAULT '{}'::integer[], "p_readiness_level" integer[] DEFAULT '{}'::integer[], "p_occupation_cat" integer[] DEFAULT '{}'::integer[], "p_housing_type" integer[] DEFAULT '{}'::integer[], "p_age_min" integer DEFAULT 18, "p_age_max" integer DEFAULT 80, "p_height_min" integer DEFAULT 140, "p_height_max" integer DEFAULT 210, "p_weight_min" integer DEFAULT 40, "p_weight_max" integer DEFAULT 150, "p_financial_status" "text"[] DEFAULT '{}'::"text"[], "p_skin_color" "text"[] DEFAULT '{}'::"text"[], "p_travel_willingness" "text"[] DEFAULT '{}'::"text"[], "p_desire_for_children" "text"[] DEFAULT '{}'::"text"[], "p_health_status" "text"[] DEFAULT '{}'::"text"[], "p_smoking" "text"[] DEFAULT '{}'::"text"[], "p_hijab_style" "text"[] DEFAULT '{}'::"text"[], "p_beard_style" "text"[] DEFAULT '{}'::"text"[], "p_prayer_commitment" "text"[] DEFAULT '{}'::"text"[], "p_quran_memorization" "text"[] DEFAULT '{}'::"text"[], "p_polygamy_acceptance" "text"[] DEFAULT '{}'::"text"[], "p_work_after_marriage" "text"[] DEFAULT '{}'::"text"[], "p_preferred_housing" "text"[] DEFAULT '{}'::"text"[], "p_social_type" "text"[] DEFAULT '{}'::"text"[], "p_morning_evening" "text"[] DEFAULT '{}'::"text"[], "p_conflict_style" "text"[] DEFAULT '{}'::"text"[], "p_affection_style" "text"[] DEFAULT '{}'::"text"[], "p_life_priority" "text"[] DEFAULT '{}'::"text"[], "p_parenting_style" "text"[] DEFAULT '{}'::"text"[], "p_relationship_with_family" "text"[] DEFAULT '{}'::"text"[]) RETURNS TABLE("id" "uuid", "full_name" "text", "gender" "text", "age" integer, "country" "text", "city" "text", "avatar_url" "text", "images_data" "jsonb", "is_photos_blurred" boolean, "readiness_level" integer, "profile_completion_percent" integer, "occupation_id" integer, "occupation_category_id" integer, "marital_status" integer, "education_level" integer, "religious_commitment" integer, "housing_type" integer, "financial_status" "text", "health_status" "text", "desire_for_children" "text", "children_count" integer, "children_custody" "text", "travel_willingness" "text", "skin_color" "text", "height" double precision, "weight" double precision, "nationality" "text", "bio" "text", "partner_requirements" "text", "quran_memorization" "text", "beard_style" "text", "prayer_commitment" "text", "hijab_style" "text", "polygamy_acceptance" "text", "work_after_marriage" "text", "smoking" "text", "social_type" "text", "morning_evening" "text", "home_time" "text", "conflict_style" "text", "affection_style" "text", "life_priority" "text", "parenting_style" "text", "relationship_with_family" "text", "interests" "jsonb", "health_habits" "jsonb", "birth_date" "date", "is_completed" boolean, "role" "text", "distance_km" double precision)
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'extensions'
@@ -1653,7 +1730,7 @@ CREATE OR REPLACE FUNCTION "public"."notify_reporter_on_report"() RETURNS "trigg
     SET "search_path" TO 'public'
     AS $$
 DECLARE
-  v_ref text := '#' || upper(substr(NEW.id::text, 1, 8));
+  v_ref text := public.report_ref(NEW.ref_no);
 BEGIN
   IF NEW.reporter_id IS NULL THEN
     RETURN NEW;
@@ -1663,17 +1740,11 @@ BEGIN
     INSERT INTO public.notifications (id, type, title, message)
     VALUES (
       NEW.reporter_id,
-      'system',
+      'report',
       'تم استلام بلاغك',
-      CASE
-        WHEN NEW.reason = 'child_safety' THEN
-          'استلمنا بلاغك (' || v_ref || ') وسيُراجَع بأولوية قصوى من فريق الإشراف. سنُعلمك فور اكتمال المراجعة. شكرًا لحرصك على سلامة المجتمع.'
-        ELSE
-          'استلمنا بلاغك (' || v_ref || ') وسيراجعه فريق الإشراف. سنُعلمك بالنتيجة فور اكتمال المراجعة. شكرًا لمساهمتك في إبقاء المجتمع آمنًا.'
-      END
+      'استلمنا بلاغك (' || v_ref || ') وسيراجعه فريق الإشراف. يمكنك متابعة حالته من «بلاغاتي».'
     );
   EXCEPTION WHEN OTHERS THEN
-    -- فشل الإشعار يجب ألا يمنع تسجيل البلاغ أبدًا
     RAISE WARNING 'notify_reporter_on_report failed: %', SQLERRM;
   END;
 
@@ -1775,6 +1846,41 @@ $$;
 
 
 ALTER FUNCTION "public"."reactivate_account"("p_user_id" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."report_ref"("p_ref_no" bigint) RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    AS $$
+  SELECT 'ZR-' || lpad(p_ref_no::text, 6, '0');
+$$;
+
+
+ALTER FUNCTION "public"."report_ref"("p_ref_no" bigint) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."reports_redirect_internal"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+BEGIN
+  IF NEW.moderator_notes IS NOT NULL OR NEW.reviewed_by IS NOT NULL OR NEW.reviewed_at IS NOT NULL THEN
+    INSERT INTO public.report_reviews (report_id, moderator_notes, reviewed_by, reviewed_at, updated_at)
+    VALUES (OLD.id, NEW.moderator_notes, NEW.reviewed_by, NEW.reviewed_at, now())
+    ON CONFLICT (report_id) DO UPDATE SET
+      moderator_notes = COALESCE(EXCLUDED.moderator_notes, public.report_reviews.moderator_notes),
+      reviewed_by     = COALESCE(EXCLUDED.reviewed_by,     public.report_reviews.reviewed_by),
+      reviewed_at     = COALESCE(EXCLUDED.reviewed_at,     public.report_reviews.reviewed_at),
+      updated_at      = now();
+    NEW.moderator_notes := NULL;
+    NEW.reviewed_by     := NULL;
+    NEW.reviewed_at     := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."reports_redirect_internal"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."reports_set_priority"() RETURNS "trigger"
@@ -2207,6 +2313,23 @@ $$;
 ALTER FUNCTION "public"."update_user_location"("p_user_id" "uuid", "p_lat" double precision, "p_lon" double precision, "p_city" "text", "p_country" "text") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."user_feedback_rate_limit"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+BEGIN
+  IF (SELECT count(*) FROM public.user_feedback
+      WHERE user_id = NEW.user_id AND created_at > now() - interval '1 day') >= 5 THEN
+    RAISE EXCEPTION 'feedback_rate_limit' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."user_feedback_rate_limit"() OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."account_deletion_requests" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "user_id" "uuid" NOT NULL,
@@ -2220,6 +2343,23 @@ CREATE TABLE IF NOT EXISTS "public"."account_deletion_requests" (
 
 
 ALTER TABLE "public"."account_deletion_requests" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."account_notices" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "kind" "text" NOT NULL,
+    "title" "text" NOT NULL,
+    "message" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "severity" "text" DEFAULT 'notice'::"text" NOT NULL,
+    "withdrawn_at" timestamp with time zone,
+    CONSTRAINT "account_notices_kind_check" CHECK (("kind" = ANY (ARRAY['notice'::"text", 'warning'::"text", 'hidden'::"text", 'restored'::"text", 'suspended'::"text", 'reinstated'::"text"]))),
+    CONSTRAINT "account_notices_severity_check" CHECK (("severity" = ANY (ARRAY['notice'::"text", 'warning'::"text", 'restriction'::"text"])))
+);
+
+
+ALTER TABLE "public"."account_notices" OWNER TO "postgres";
 
 
 CREATE OR REPLACE VIEW "public"."accounts_pending_deletion" WITH ("security_invoker"='true') AS
@@ -2746,6 +2886,24 @@ ALTER TABLE ONLY "public"."messages" REPLICA IDENTITY FULL;
 ALTER TABLE "public"."messages" OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."notice_appeals" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "notice_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "message" "text" NOT NULL,
+    "status" "text" DEFAULT 'pending'::"text" NOT NULL,
+    "admin_response" "text",
+    "resolved_by" "uuid",
+    "resolved_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "notice_appeals_message_check" CHECK ((("char_length"("btrim"("message")) >= 10) AND ("char_length"("btrim"("message")) <= 1000))),
+    CONSTRAINT "notice_appeals_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'accepted'::"text", 'rejected'::"text"])))
+);
+
+
+ALTER TABLE "public"."notice_appeals" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."notifications" (
     "notification_id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "id" "uuid" NOT NULL,
@@ -2989,6 +3147,18 @@ CREATE TABLE IF NOT EXISTS "public"."report_attachments" (
 ALTER TABLE "public"."report_attachments" OWNER TO "postgres";
 
 
+CREATE TABLE IF NOT EXISTS "public"."report_reviews" (
+    "report_id" "uuid" NOT NULL,
+    "moderator_notes" "text",
+    "reviewed_by" "uuid",
+    "reviewed_at" timestamp with time zone,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."report_reviews" OWNER TO "postgres";
+
+
 CREATE TABLE IF NOT EXISTS "public"."reports" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "reporter_id" "uuid",
@@ -3006,6 +3176,7 @@ CREATE TABLE IF NOT EXISTS "public"."reports" (
     "reviewed_at" timestamp with time zone,
     "updates_count" integer DEFAULT 0,
     "updated_at" timestamp with time zone DEFAULT "now"(),
+    "ref_no" bigint NOT NULL,
     CONSTRAINT "reports_priority_check" CHECK (("priority" = ANY (ARRAY['low'::"text", 'normal'::"text", 'high'::"text", 'urgent'::"text"]))),
     CONSTRAINT "reports_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'investigating'::"text", 'resolved'::"text", 'rejected'::"text", 'warning_sent'::"text", 'banned'::"text"]))),
     CONSTRAINT "reports_target_type_check" CHECK (("target_type" = ANY (ARRAY['profile'::"text", 'message'::"text", 'image'::"text", 'voice'::"text", 'call'::"text", 'story'::"text", 'conversation'::"text", 'other'::"text"])))
@@ -3013,6 +3184,17 @@ CREATE TABLE IF NOT EXISTS "public"."reports" (
 
 
 ALTER TABLE "public"."reports" OWNER TO "postgres";
+
+
+ALTER TABLE "public"."reports" ALTER COLUMN "ref_no" ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME "public"."reports_ref_no_seq"
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."site_settings" (
@@ -3043,6 +3225,23 @@ CREATE TABLE IF NOT EXISTS "public"."subscriptions" (
 
 
 ALTER TABLE "public"."subscriptions" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."user_feedback" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "category" "text" NOT NULL,
+    "message" "text" NOT NULL,
+    "app_version" "text",
+    "status" "text" DEFAULT 'new'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "user_feedback_category_check" CHECK (("category" = ANY (ARRAY['suggestion'::"text", 'problem'::"text", 'safety'::"text", 'other'::"text"]))),
+    CONSTRAINT "user_feedback_message_check" CHECK ((("char_length"("btrim"("message")) >= 5) AND ("char_length"("btrim"("message")) <= 2000))),
+    CONSTRAINT "user_feedback_status_check" CHECK (("status" = ANY (ARRAY['new'::"text", 'read'::"text", 'done'::"text"])))
+);
+
+
+ALTER TABLE "public"."user_feedback" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."wallets" (
@@ -3091,6 +3290,11 @@ ALTER VIEW "public"."wallets_view" OWNER TO "postgres";
 
 ALTER TABLE ONLY "public"."account_deletion_requests"
     ADD CONSTRAINT "account_deletion_requests_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."account_notices"
+    ADD CONSTRAINT "account_notices_pkey" PRIMARY KEY ("id");
 
 
 
@@ -3304,6 +3508,16 @@ ALTER TABLE ONLY "public"."messages"
 
 
 
+ALTER TABLE ONLY "public"."notice_appeals"
+    ADD CONSTRAINT "notice_appeals_notice_id_key" UNIQUE ("notice_id");
+
+
+
+ALTER TABLE ONLY "public"."notice_appeals"
+    ADD CONSTRAINT "notice_appeals_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."notifications"
     ADD CONSTRAINT "notifications_pkey" PRIMARY KEY ("notification_id");
 
@@ -3394,6 +3608,11 @@ ALTER TABLE ONLY "public"."report_attachments"
 
 
 
+ALTER TABLE ONLY "public"."report_reviews"
+    ADD CONSTRAINT "report_reviews_pkey" PRIMARY KEY ("report_id");
+
+
+
 ALTER TABLE ONLY "public"."reports"
     ADD CONSTRAINT "reports_pkey" PRIMARY KEY ("id");
 
@@ -3409,8 +3628,17 @@ ALTER TABLE ONLY "public"."subscriptions"
 
 
 
+ALTER TABLE ONLY "public"."user_feedback"
+    ADD CONSTRAINT "user_feedback_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."wallets"
     ADD CONSTRAINT "wallets_pkey" PRIMARY KEY ("id");
+
+
+
+CREATE INDEX "account_notices_user_idx" ON "public"."account_notices" USING "btree" ("user_id", "created_at" DESC);
 
 
 
@@ -3594,6 +3822,10 @@ CREATE UNIQUE INDEX "konnect_payments_provider_tx_uidx" ON "public"."konnect_pay
 
 
 
+CREATE INDEX "notice_appeals_status_idx" ON "public"."notice_appeals" USING "btree" ("status", "created_at" DESC);
+
+
+
 CREATE INDEX "notifications_conversation_idx" ON "public"."notifications" USING "btree" ("conversation_id");
 
 
@@ -3603,6 +3835,10 @@ CREATE INDEX "notifications_to_user_idx" ON "public"."notifications" USING "btre
 
 
 CREATE INDEX "reports_created_at_idx" ON "public"."reports" USING "btree" ("created_at" DESC);
+
+
+
+CREATE UNIQUE INDEX "reports_ref_no_key" ON "public"."reports" USING "btree" ("ref_no");
 
 
 
@@ -3623,6 +3859,10 @@ CREATE UNIQUE INDEX "unique_active_report" ON "public"."reports" USING "btree" (
 
 
 CREATE UNIQUE INDEX "unique_block_pair" ON "public"."blocks" USING "btree" ("blocker_id", "blocked_id");
+
+
+
+CREATE INDEX "user_feedback_created_idx" ON "public"."user_feedback" USING "btree" ("created_at" DESC);
 
 
 
@@ -3711,6 +3951,10 @@ CREATE OR REPLACE TRIGGER "trg_payout_approved" BEFORE UPDATE OF "status" ON "pu
 
 
 
+CREATE OR REPLACE TRIGGER "trg_reports_redirect_internal" BEFORE UPDATE ON "public"."reports" FOR EACH ROW EXECUTE FUNCTION "public"."reports_redirect_internal"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_reports_set_priority" BEFORE INSERT ON "public"."reports" FOR EACH ROW EXECUTE FUNCTION "public"."reports_set_priority"();
 
 
@@ -3719,7 +3963,16 @@ CREATE OR REPLACE TRIGGER "trg_sync_wallet_name" AFTER UPDATE OF "full_name" ON 
 
 
 
+CREATE OR REPLACE TRIGGER "trg_user_feedback_rate_limit" BEFORE INSERT ON "public"."user_feedback" FOR EACH ROW EXECUTE FUNCTION "public"."user_feedback_rate_limit"();
+
+
+
 CREATE OR REPLACE TRIGGER "trigger_check_match" AFTER INSERT ON "public"."likes" FOR EACH ROW EXECUTE FUNCTION "public"."check_for_match"();
+
+
+
+ALTER TABLE ONLY "public"."account_notices"
+    ADD CONSTRAINT "account_notices_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
 
 
@@ -3893,6 +4146,21 @@ ALTER TABLE ONLY "public"."messages"
 
 
 
+ALTER TABLE ONLY "public"."notice_appeals"
+    ADD CONSTRAINT "notice_appeals_notice_id_fkey" FOREIGN KEY ("notice_id") REFERENCES "public"."account_notices"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."notice_appeals"
+    ADD CONSTRAINT "notice_appeals_resolved_by_fkey" FOREIGN KEY ("resolved_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."notice_appeals"
+    ADD CONSTRAINT "notice_appeals_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."notifications"
     ADD CONSTRAINT "notifications_from_user_fkey" FOREIGN KEY ("from_user") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
 
@@ -3948,6 +4216,16 @@ ALTER TABLE ONLY "public"."report_attachments"
 
 
 
+ALTER TABLE ONLY "public"."report_reviews"
+    ADD CONSTRAINT "report_reviews_report_id_fkey" FOREIGN KEY ("report_id") REFERENCES "public"."reports"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."report_reviews"
+    ADD CONSTRAINT "report_reviews_reviewed_by_fkey" FOREIGN KEY ("reviewed_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
 ALTER TABLE ONLY "public"."reports"
     ADD CONSTRAINT "reports_reported_id_fkey" FOREIGN KEY ("reported_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
@@ -3970,6 +4248,11 @@ ALTER TABLE ONLY "public"."subscriptions"
 
 ALTER TABLE ONLY "public"."subscriptions"
     ADD CONSTRAINT "subscriptions_user_id_fkey" FOREIGN KEY ("id") REFERENCES "public"."profiles"("id");
+
+
+
+ALTER TABLE ONLY "public"."user_feedback"
+    ADD CONSTRAINT "user_feedback_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
 
 
 
@@ -4027,6 +4310,9 @@ CREATE POLICY "Users can view their own blocks" ON "public"."blocks" FOR SELECT 
 
 
 ALTER TABLE "public"."account_deletion_requests" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."account_notices" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."admin_audit_log" ENABLE ROW LEVEL SECURITY;
@@ -4098,6 +4384,14 @@ ALTER TABLE "public"."feature_translations" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."features" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "feedback insert own" ON "public"."user_feedback" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = "auth"."uid"()) AND ("status" = 'new'::"text")));
+
+
+
+CREATE POLICY "feedback select own" ON "public"."user_feedback" FOR SELECT TO "authenticated" USING (("user_id" = "auth"."uid"()));
+
 
 
 ALTER TABLE "public"."gift_transactions" ENABLE ROW LEVEL SECURITY;
@@ -4243,6 +4537,9 @@ CREATE POLICY "notes_own" ON "public"."mediator_notes" USING (("mediator_id" = "
 
 
 
+ALTER TABLE "public"."notice_appeals" ENABLE ROW LEVEL SECURITY;
+
+
 ALTER TABLE "public"."notifications" ENABLE ROW LEVEL SECURITY;
 
 
@@ -4259,6 +4556,14 @@ ALTER TABLE "public"."offer_translations" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."offers" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "own account notices" ON "public"."account_notices" FOR SELECT TO "authenticated" USING (("user_id" = "auth"."uid"()));
+
+
+
+CREATE POLICY "own appeals" ON "public"."notice_appeals" FOR SELECT TO "authenticated" USING (("user_id" = "auth"."uid"()));
+
 
 
 CREATE POLICY "own_handshake" ON "public"."auth_handshakes" FOR SELECT USING (("auth"."uid"() = "user_id"));
@@ -4392,6 +4697,9 @@ CREATE POLICY "ref_religious_commitment_read" ON "public"."ref_religious_commitm
 ALTER TABLE "public"."report_attachments" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."report_reviews" ENABLE ROW LEVEL SECURITY;
+
+
 ALTER TABLE "public"."reports" ENABLE ROW LEVEL SECURITY;
 
 
@@ -4417,7 +4725,7 @@ CREATE POLICY "subscriptions_select_own" ON "public"."subscriptions" FOR SELECT 
 
 
 
-CREATE POLICY "system inserts notifications" ON "public"."notifications" FOR INSERT TO "authenticated" WITH CHECK (("from_user" = ( SELECT "auth"."uid"() AS "uid")));
+CREATE POLICY "system inserts notifications" ON "public"."notifications" FOR INSERT TO "authenticated" WITH CHECK ((("from_user" = ( SELECT "auth"."uid"() AS "uid")) AND ("type" <> ALL (ARRAY['report'::"text", 'system'::"text"]))));
 
 
 
@@ -4459,6 +4767,9 @@ CREATE POLICY "user sees own notifications" ON "public"."notifications" FOR SELE
 
 CREATE POLICY "user updates own notifications" ON "public"."notifications" FOR UPDATE USING (("auth"."uid"() = "id"));
 
+
+
+ALTER TABLE "public"."user_feedback" ENABLE ROW LEVEL SECURITY;
 
 
 CREATE POLICY "user_insert_credit_gift_tx" ON "public"."gift_transactions" FOR INSERT WITH CHECK ((("auth"."uid"() = "user_id") AND ("amount" > 0)));
@@ -6933,6 +7244,12 @@ GRANT ALL ON FUNCTION "public"."admin_lookup_email"("p_email" "text") TO "servic
 
 
 
+REVOKE ALL ON FUNCTION "public"."appeal_notice"("p_notice_id" "uuid", "p_message" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."appeal_notice"("p_notice_id" "uuid", "p_message" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."appeal_notice"("p_notice_id" "uuid", "p_message" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."apply_welcome_bonus"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."apply_welcome_bonus"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."apply_welcome_bonus"() TO "service_role";
@@ -7391,6 +7708,18 @@ GRANT ALL ON FUNCTION "public"."handle_payout_approved"() TO "anon";
 
 
 
+REVOKE ALL ON FUNCTION "public"."my_notices"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."my_notices"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."my_notices"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."my_reports"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."my_reports"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."my_reports"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."nearby_profiles"("user_lat" double precision, "user_lon" double precision, "radius_km" integer, "target_gender" "text", "excluded_ids" "uuid"[], "p_marital_status" integer[], "p_education_level" integer[], "p_religious_commitment" integer[], "p_readiness_level" integer[], "p_occupation_cat" integer[], "p_housing_type" integer[], "p_age_min" integer, "p_age_max" integer, "p_height_min" integer, "p_height_max" integer, "p_weight_min" integer, "p_weight_max" integer, "p_financial_status" "text"[], "p_skin_color" "text"[], "p_travel_willingness" "text"[], "p_desire_for_children" "text"[], "p_health_status" "text"[], "p_smoking" "text"[], "p_hijab_style" "text"[], "p_beard_style" "text"[], "p_prayer_commitment" "text"[], "p_quran_memorization" "text"[], "p_polygamy_acceptance" "text"[], "p_work_after_marriage" "text"[], "p_preferred_housing" "text"[], "p_social_type" "text"[], "p_morning_evening" "text"[], "p_conflict_style" "text"[], "p_affection_style" "text"[], "p_life_priority" "text"[], "p_parenting_style" "text"[], "p_relationship_with_family" "text"[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."nearby_profiles"("user_lat" double precision, "user_lon" double precision, "radius_km" integer, "target_gender" "text", "excluded_ids" "uuid"[], "p_marital_status" integer[], "p_education_level" integer[], "p_religious_commitment" integer[], "p_readiness_level" integer[], "p_occupation_cat" integer[], "p_housing_type" integer[], "p_age_min" integer, "p_age_max" integer, "p_height_min" integer, "p_height_max" integer, "p_weight_min" integer, "p_weight_max" integer, "p_financial_status" "text"[], "p_skin_color" "text"[], "p_travel_willingness" "text"[], "p_desire_for_children" "text"[], "p_health_status" "text"[], "p_smoking" "text"[], "p_hijab_style" "text"[], "p_beard_style" "text"[], "p_prayer_commitment" "text"[], "p_quran_memorization" "text"[], "p_polygamy_acceptance" "text"[], "p_work_after_marriage" "text"[], "p_preferred_housing" "text"[], "p_social_type" "text"[], "p_morning_evening" "text"[], "p_conflict_style" "text"[], "p_affection_style" "text"[], "p_life_priority" "text"[], "p_parenting_style" "text"[], "p_relationship_with_family" "text"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."nearby_profiles"("user_lat" double precision, "user_lon" double precision, "radius_km" integer, "target_gender" "text", "excluded_ids" "uuid"[], "p_marital_status" integer[], "p_education_level" integer[], "p_religious_commitment" integer[], "p_readiness_level" integer[], "p_occupation_cat" integer[], "p_housing_type" integer[], "p_age_min" integer, "p_age_max" integer, "p_height_min" integer, "p_height_max" integer, "p_weight_min" integer, "p_weight_max" integer, "p_financial_status" "text"[], "p_skin_color" "text"[], "p_travel_willingness" "text"[], "p_desire_for_children" "text"[], "p_health_status" "text"[], "p_smoking" "text"[], "p_hijab_style" "text"[], "p_beard_style" "text"[], "p_prayer_commitment" "text"[], "p_quran_memorization" "text"[], "p_polygamy_acceptance" "text"[], "p_work_after_marriage" "text"[], "p_preferred_housing" "text"[], "p_social_type" "text"[], "p_morning_evening" "text"[], "p_conflict_style" "text"[], "p_affection_style" "text"[], "p_life_priority" "text"[], "p_parenting_style" "text"[], "p_relationship_with_family" "text"[]) TO "service_role";
@@ -7425,6 +7754,17 @@ REVOKE ALL ON FUNCTION "public"."reactivate_account"("p_user_id" "uuid") FROM PU
 GRANT ALL ON FUNCTION "public"."reactivate_account"("p_user_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."reactivate_account"("p_user_id" "uuid") TO "service_role";
 GRANT ALL ON FUNCTION "public"."reactivate_account"("p_user_id" "uuid") TO "anon";
+
+
+
+GRANT ALL ON FUNCTION "public"."report_ref"("p_ref_no" bigint) TO "anon";
+GRANT ALL ON FUNCTION "public"."report_ref"("p_ref_no" bigint) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."report_ref"("p_ref_no" bigint) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."reports_redirect_internal"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."reports_redirect_internal"() TO "service_role";
 
 
 
@@ -7529,6 +7869,11 @@ GRANT ALL ON FUNCTION "public"."update_user_location"("p_user_id" "uuid", "p_lat
 
 
 
+REVOKE ALL ON FUNCTION "public"."user_feedback_rate_limit"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."user_feedback_rate_limit"() TO "service_role";
+
+
+
 
 
 
@@ -7616,6 +7961,11 @@ GRANT ALL ON FUNCTION "public"."update_user_location"("p_user_id" "uuid", "p_lat
 GRANT ALL ON TABLE "public"."account_deletion_requests" TO "anon";
 GRANT ALL ON TABLE "public"."account_deletion_requests" TO "authenticated";
 GRANT ALL ON TABLE "public"."account_deletion_requests" TO "service_role";
+
+
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."account_notices" TO "authenticated";
+GRANT ALL ON TABLE "public"."account_notices" TO "service_role";
 
 
 
@@ -7805,6 +8155,11 @@ GRANT ALL ON TABLE "public"."messages" TO "service_role";
 
 
 
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."notice_appeals" TO "authenticated";
+GRANT ALL ON TABLE "public"."notice_appeals" TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."notifications" TO "anon";
 GRANT ALL ON TABLE "public"."notifications" TO "authenticated";
 GRANT ALL ON TABLE "public"."notifications" TO "service_role";
@@ -7906,9 +8261,19 @@ GRANT ALL ON TABLE "public"."report_attachments" TO "service_role";
 
 
 
+GRANT ALL ON TABLE "public"."report_reviews" TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."reports" TO "anon";
 GRANT ALL ON TABLE "public"."reports" TO "authenticated";
 GRANT ALL ON TABLE "public"."reports" TO "service_role";
+
+
+
+GRANT ALL ON SEQUENCE "public"."reports_ref_no_seq" TO "anon";
+GRANT ALL ON SEQUENCE "public"."reports_ref_no_seq" TO "authenticated";
+GRANT ALL ON SEQUENCE "public"."reports_ref_no_seq" TO "service_role";
 
 
 
@@ -7921,6 +8286,11 @@ GRANT ALL ON TABLE "public"."site_settings" TO "service_role";
 GRANT ALL ON TABLE "public"."subscriptions" TO "anon";
 GRANT ALL ON TABLE "public"."subscriptions" TO "authenticated";
 GRANT ALL ON TABLE "public"."subscriptions" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."user_feedback" TO "authenticated";
+GRANT ALL ON TABLE "public"."user_feedback" TO "service_role";
 
 
 

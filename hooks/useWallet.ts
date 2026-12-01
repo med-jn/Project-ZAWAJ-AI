@@ -2,7 +2,8 @@
 /**
  * 📁 hooks/useWallet.ts — ZAWAJ AI
  * ✅ Realtime
- * ✅ [مُصحَّح] يرجّع الآن balance (العملات المدفوعة) بجانب balance_free (الهدايا)
+ * ✅ يرجّع balance (العملات المدفوعة) بجانب balance_free (الهدايا)
+ * ✅ [جديد] أخطاء القراءة تُسجَّل في console بدل أن تُبتلع (كانت تُظهر 0 بصمت)
  */
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
@@ -41,11 +42,16 @@ export function useWallet() {
     if (!userId) return;
 
     const load = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('wallets')
         .select('balance, balance_free, badge_type, badge_expires_at, last_daily_login')
         .eq('id', userId)
         .single();
+
+      if (error) {
+        // غالباً: لا توجد سياسة RLS تسمح بـ SELECT على wallets
+        console.error('[useWallet] wallet read failed:', error);
+      }
 
       if (data) {
         const badgeActive =

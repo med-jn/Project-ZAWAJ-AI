@@ -79,23 +79,23 @@ ZAWAJ AI
 │  │     │  │     │     ├─ index.html
 │  │     │  │     │     ├─ index.txt
 │  │     │  │     │     ├─ __next.auth
-│  │     │  │     │     │  ├─ callback
-│  │     │  │     │     │  │  └─ __PAGE__.txt
-│  │     │  │     │     │  └─ callback.txt
-│  │     │  │     │     ├─ __next.auth.txt
+│  │     │  │     │     │  └─ callback
+│  │     │  │     │     │     └─ __PAGE__.txt
 │  │     │  │     │     ├─ __next._full.txt
-│  │     │  │     │     ├─ __next._head.txt
-│  │     │  │     │     ├─ __next._index.txt
 │  │     │  │     │     └─ __next._tree.txt
 │  │     │  │     ├─ chat
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.chat
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.chat.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
+│  │     │  │     │  └─ __next._tree.txt
+│  │     │  │     ├─ child-safety
+│  │     │  │     │  ├─ index.html
+│  │     │  │     │  ├─ index.txt
+│  │     │  │     │  ├─ __next.child-safety
+│  │     │  │     │  │  └─ __PAGE__.txt
+│  │     │  │     │  ├─ __next._full.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ cordova.js
 │  │     │  │     ├─ cordova_plugins.js
@@ -104,22 +104,23 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.dash
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.dash.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ Edge Functions _ ZAWAJ AI _ mohamed.jouini029@gmail.com's Org _ Supabase.mhtml
 │  │     │  │     ├─ favicon.ico
+│  │     │  │     ├─ feedback
+│  │     │  │     │  ├─ index.html
+│  │     │  │     │  ├─ index.txt
+│  │     │  │     │  ├─ __next.feedback
+│  │     │  │     │  │  └─ __PAGE__.txt
+│  │     │  │     │  ├─ __next._full.txt
+│  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ filter
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.filter
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.filter.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ googleb7cdd508ae0d0bd9.html
 │  │     │  │     ├─ help
@@ -127,24 +128,19 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.help
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.help.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ home
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.home
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.home.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ icons
 │  │     │  │     │  ├─ icon-192x192.png
-│  │     │  │     │  └─ icon-512x512.png
+│  │     │  │     │  ├─ icon-512x512.png
+│  │     │  │     │  └─ report-flag.png
 │  │     │  │     ├─ index.html
 │  │     │  │     ├─ index.txt
 │  │     │  │     ├─ legal
@@ -152,30 +148,21 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.legal
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.legal.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ likes
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.likes
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.likes.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ login
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.login
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.login.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ manifest.json
 │  │     │  │     ├─ mediators
@@ -183,10 +170,7 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.mediators
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.mediators.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ next.svg
 │  │     │  │     ├─ notifications
@@ -194,82 +178,64 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.notifications
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.notifications.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ onboarding
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.onboarding
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.onboarding.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ points
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.points
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.points.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ privacy
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.privacy
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.privacy.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ profile
 │  │     │  │     │  ├─ edit
 │  │     │  │     │  │  ├─ index.html
 │  │     │  │     │  │  ├─ index.txt
 │  │     │  │     │  │  ├─ __next.profile
-│  │     │  │     │  │  │  ├─ edit
-│  │     │  │     │  │  │  │  └─ __PAGE__.txt
-│  │     │  │     │  │  │  └─ edit.txt
-│  │     │  │     │  │  ├─ __next.profile.txt
+│  │     │  │     │  │  │  └─ edit
+│  │     │  │     │  │  │     └─ __PAGE__.txt
 │  │     │  │     │  │  ├─ __next._full.txt
-│  │     │  │     │  │  ├─ __next._head.txt
-│  │     │  │     │  │  ├─ __next._index.txt
 │  │     │  │     │  │  └─ __next._tree.txt
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.profile
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.profile.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ register
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.register
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.register.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
+│  │     │  │     │  └─ __next._tree.txt
+│  │     │  │     ├─ reports
+│  │     │  │     │  ├─ index.html
+│  │     │  │     │  ├─ index.txt
+│  │     │  │     │  ├─ __next.reports
+│  │     │  │     │  │  └─ __PAGE__.txt
+│  │     │  │     │  ├─ __next._full.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ reset-password
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.reset-password
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.reset-password.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ robot.txt
 │  │     │  │     ├─ security
@@ -277,30 +243,21 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.security
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.security.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ settings
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.settings
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.settings.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ share
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.share
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.share.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ sitemap.xml
 │  │     │  │     ├─ sounds
@@ -313,20 +270,14 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.subscribers
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.subscribers.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ terms
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.terms
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.terms.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ update-info.json
 │  │     │  │     ├─ vercel.svg
@@ -335,96 +286,92 @@ ZAWAJ AI
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next.view
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next.view.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ _next
-│  │     │  │     │  ├─ static
-│  │     │  │     │  │  ├─ chunks
-│  │     │  │     │  │  │  ├─ 0-_hrksyb.wfl.js
-│  │     │  │     │  │  │  ├─ 00m-r6u57~izd.js
-│  │     │  │     │  │  │  ├─ 00uot6ow5p5zm.js
-│  │     │  │     │  │  │  ├─ 01fu0xeh.6r_6.js
-│  │     │  │     │  │  │  ├─ 01xlw8hd842-c.js
-│  │     │  │     │  │  │  ├─ 021k5282_kn-c.js
-│  │     │  │     │  │  │  ├─ 02fbydm7xz_ea.js
-│  │     │  │     │  │  │  ├─ 02q_8l82dqe7x.js
-│  │     │  │     │  │  │  ├─ 02xfodofoakuw.js
-│  │     │  │     │  │  │  ├─ 03s9ebu3scxy9.js
-│  │     │  │     │  │  │  ├─ 03~yq9q893hmn.js
-│  │     │  │     │  │  │  ├─ 04-s~lm_t_gqr.js
-│  │     │  │     │  │  │  ├─ 047ae_-mevc-q.js
-│  │     │  │     │  │  │  ├─ 05k233zdt8tzx.js
-│  │     │  │     │  │  │  ├─ 06ljf~0b1bezg.js
-│  │     │  │     │  │  │  ├─ 07td7~tq-p3nx.js
-│  │     │  │     │  │  │  ├─ 08lo0ws728a26.js
-│  │     │  │     │  │  │  ├─ 08mppfuaduscl.js
-│  │     │  │     │  │  │  ├─ 08nmsv~dail7k.js
-│  │     │  │     │  │  │  ├─ 08~mdtbzo3wns.js
-│  │     │  │     │  │  │  ├─ 09bqac6e2jhiy.js
-│  │     │  │     │  │  │  ├─ 09ynpga2-no1r.js
-│  │     │  │     │  │  │  ├─ 0b4l8rruyp5rq.js
-│  │     │  │     │  │  │  ├─ 0c2kkeco~b08-.js
-│  │     │  │     │  │  │  ├─ 0c9alu6qs0wvw.js
-│  │     │  │     │  │  │  ├─ 0cg2l3csh7pa~.js
-│  │     │  │     │  │  │  ├─ 0dq3q~7y19hjw.js
-│  │     │  │     │  │  │  ├─ 0e-l64x5bi2g6.js
-│  │     │  │     │  │  │  ├─ 0ed09575v68oa.js
-│  │     │  │     │  │  │  ├─ 0ffi2n_00dla2.js
-│  │     │  │     │  │  │  ├─ 0fkrc~41q6dr6.js
-│  │     │  │     │  │  │  ├─ 0gyjxenk9cb2g.js
-│  │     │  │     │  │  │  ├─ 0hf_tm2z1sf_q.css
-│  │     │  │     │  │  │  ├─ 0hwrwcf.8mqmw.js
-│  │     │  │     │  │  │  ├─ 0jse8h8g51sk0.js
-│  │     │  │     │  │  │  ├─ 0l3x9.uaei8-_.js
-│  │     │  │     │  │  │  ├─ 0pg5-t_2r6lup.js
-│  │     │  │     │  │  │  ├─ 0q70ygtwk5eb9.js
-│  │     │  │     │  │  │  ├─ 0qreik.c01m.-.js
-│  │     │  │     │  │  │  ├─ 0r0cmw1ts-j84.js
-│  │     │  │     │  │  │  ├─ 0r7dlweg8aq0j.js
-│  │     │  │     │  │  │  ├─ 0rc7q7c-5rn6d.js
-│  │     │  │     │  │  │  ├─ 0tb2pukobk5hs.js
-│  │     │  │     │  │  │  ├─ 0ub8ei_demjuv.js
-│  │     │  │     │  │  │  ├─ 0urx.nv1-t2bh.js
-│  │     │  │     │  │  │  ├─ 0v6ao40_f5xmv.js
-│  │     │  │     │  │  │  ├─ 0x.raqzth-zwf.js
-│  │     │  │     │  │  │  ├─ 0x_hkuq0518fr.js
-│  │     │  │     │  │  │  ├─ 0zl4zcj_vztcs.js
-│  │     │  │     │  │  │  ├─ 10615h2r7_kt8.js
-│  │     │  │     │  │  │  ├─ 11r62-zudwv74.js
-│  │     │  │     │  │  │  ├─ 125p4qfjelv.l.js
-│  │     │  │     │  │  │  ├─ 12kb.se6_2y61.js
-│  │     │  │     │  │  │  ├─ 133e5sv3o25tv.js
-│  │     │  │     │  │  │  ├─ 13h5jzrl80unu.js
-│  │     │  │     │  │  │  ├─ 14dc2pwwe_gfh.js
-│  │     │  │     │  │  │  ├─ 14meovsi43imm.js
-│  │     │  │     │  │  │  ├─ 18azu9tm8hajt.js
-│  │     │  │     │  │  │  └─ turbopack-00ulj6c.0-u7v.js
-│  │     │  │     │  │  ├─ media
-│  │     │  │     │  │  │  ├─ 9ff27b8a0a8f3dc0-s.p.170gfl_1xpie6.woff2
-│  │     │  │     │  │  │  ├─ a5b03b231ce290a0-s.079wdgm0e~ep~.woff2
-│  │     │  │     │  │  │  ├─ d41831e24743a3c1-s.p.02r-fjhi~6g_a.woff2
-│  │     │  │     │  │  │  └─ favicon.0s9f0mrzrpvzl.ico
-│  │     │  │     │  │  └─ vY9cVV8JPRlpMMIKr02eL
-│  │     │  │     │  │     ├─ _buildManifest.js
-│  │     │  │     │  │     ├─ _clientMiddlewareManifest.js
-│  │     │  │     │  │     └─ _ssgManifest.js
-│  │     │  │     │  └─ vY9cVV8JPRlpMMIKr02eL
+│  │     │  │     │  ├─ EAHnPVLJWLxoQp2TYXxQN
+│  │     │  │     │  └─ static
+│  │     │  │     │     ├─ chunks
+│  │     │  │     │     │  ├─ 0-s4q8x5jkg6r.js
+│  │     │  │     │     │  ├─ 031k_gn-fwev0.js
+│  │     │  │     │     │  ├─ 045qy25l-ubr3.js
+│  │     │  │     │     │  ├─ 07m7blb0k-2hc.js
+│  │     │  │     │     │  ├─ 07skwpal3thaq.js
+│  │     │  │     │     │  ├─ 0ac-y2gozwq5l.js
+│  │     │  │     │     │  ├─ 0c2v50dpmrpx2.js
+│  │     │  │     │     │  ├─ 0cz1d0mv5g_q7.js
+│  │     │  │     │     │  ├─ 0ho982jcg16vc.js
+│  │     │  │     │     │  ├─ 0itvn6yix3y-f.js
+│  │     │  │     │     │  ├─ 0jwv5-hj7m442.js
+│  │     │  │     │     │  ├─ 0lw4zwbg0j2dp.js
+│  │     │  │     │     │  ├─ 0m-r0zfhvxhzm.js
+│  │     │  │     │     │  ├─ 0p3p_dng7rxe1.js
+│  │     │  │     │     │  ├─ 0q8ye7z7biutk.js
+│  │     │  │     │     │  ├─ 0tj__3sgjhyyj.js
+│  │     │  │     │     │  ├─ 0xdolup92o03-.js
+│  │     │  │     │     │  ├─ 0z907oyni3jda.js
+│  │     │  │     │     │  ├─ 0zl2yui39ag_-.js
+│  │     │  │     │     │  ├─ 0zz1bbd2xmmtd.js
+│  │     │  │     │     │  ├─ 0_wr-jqay_t4n.js
+│  │     │  │     │     │  ├─ 1-agkvkv2x9c9.js
+│  │     │  │     │     │  ├─ 12gxum-nzp7wa.js
+│  │     │  │     │     │  ├─ 1486jvgcep60k.js
+│  │     │  │     │     │  ├─ 1a8l5rspa9ms9.js
+│  │     │  │     │     │  ├─ 1f57jfe0bn8hf.js
+│  │     │  │     │     │  ├─ 1hxfcmmgz73xm.js
+│  │     │  │     │     │  ├─ 1lbgjahot3080.js
+│  │     │  │     │     │  ├─ 1o4t_i-0_bvfq.js
+│  │     │  │     │     │  ├─ 1qndwul55bcra.js
+│  │     │  │     │     │  ├─ 1rn_q5cic3ozj.js
+│  │     │  │     │     │  ├─ 1tfyke4lszw4y.js
+│  │     │  │     │     │  ├─ 1v7d26t1nuz77.js
+│  │     │  │     │     │  ├─ 1wlrtcbsfn3e5.js
+│  │     │  │     │     │  ├─ 1y2qa_vh0m6mt.js
+│  │     │  │     │     │  ├─ 2-6mn2awifijd.js
+│  │     │  │     │     │  ├─ 246k9_66znxhk.js
+│  │     │  │     │     │  ├─ 28937-3t7tb5f.js
+│  │     │  │     │     │  ├─ 28t-n9gieg723.js
+│  │     │  │     │     │  ├─ 2967wwm48502f.js
+│  │     │  │     │     │  ├─ 2qgx-ytd_0r7q.js
+│  │     │  │     │     │  ├─ 2rhy6yy0z73-p.js
+│  │     │  │     │     │  ├─ 2v84ozd5fcuva.js
+│  │     │  │     │     │  ├─ 2ws4zyxqbhz1m.js
+│  │     │  │     │     │  ├─ 2z5qe-fsupzfs.js
+│  │     │  │     │     │  ├─ 2zadt9hozjgxd.js
+│  │     │  │     │     │  ├─ 35g5rrngs3v51.js
+│  │     │  │     │     │  ├─ 35irgrpl-t_pd.js
+│  │     │  │     │     │  ├─ 3695haxf49jv2.js
+│  │     │  │     │     │  ├─ 385xqqkwe3qvx.js
+│  │     │  │     │     │  ├─ 3csrnb1sej807.js
+│  │     │  │     │     │  ├─ 3eoiymqo5-3lv.js
+│  │     │  │     │     │  ├─ 3eq-ttzy3009w.css
+│  │     │  │     │     │  ├─ 3go0z5jryt7s-.js
+│  │     │  │     │     │  ├─ 3j4c_38d1fy3c.js
+│  │     │  │     │     │  ├─ 3mehjd19rlht3.js
+│  │     │  │     │     │  ├─ 3n424-3g8yz2w.js
+│  │     │  │     │     │  ├─ 3q60i17o43lzc.js
+│  │     │  │     │     │  ├─ 3v0vjwrjtzgpi.js
+│  │     │  │     │     │  ├─ 3xbzwyw6qozcd.js
+│  │     │  │     │     │  ├─ 42das74mi85ub.js
+│  │     │  │     │     │  ├─ 42szlmyd977-i.js
+│  │     │  │     │     │  └─ turbopack-2u1d16houkiyo.js
+│  │     │  │     │     ├─ EAHnPVLJWLxoQp2TYXxQN
+│  │     │  │     │     │  ├─ _buildManifest.js
+│  │     │  │     │     │  ├─ _clientMiddlewareManifest.js
+│  │     │  │     │     │  └─ _ssgManifest.js
+│  │     │  │     │     └─ media
+│  │     │  │     │        ├─ 4fb4363ca5982ca4-s.p.40_3w74kn95bo.woff2
+│  │     │  │     │        ├─ ba16e50e14e4f766-s.0nlsxckj73qpt.woff2
+│  │     │  │     │        ├─ f9a7f4f17784fbaa-s.p.08tn9snzkmifr.woff2
+│  │     │  │     │        └─ favicon.2fwslvals5vdd.ico
 │  │     │  │     ├─ _not-found
 │  │     │  │     │  ├─ index.html
 │  │     │  │     │  ├─ index.txt
 │  │     │  │     │  ├─ __next._full.txt
-│  │     │  │     │  ├─ __next._head.txt
-│  │     │  │     │  ├─ __next._index.txt
 │  │     │  │     │  ├─ __next._not-found
 │  │     │  │     │  │  └─ __PAGE__.txt
-│  │     │  │     │  ├─ __next._not-found.txt
 │  │     │  │     │  └─ __next._tree.txt
 │  │     │  │     ├─ __next._full.txt
-│  │     │  │     ├─ __next._head.txt
-│  │     │  │     ├─ __next._index.txt
 │  │     │  │     ├─ __next._tree.txt
 │  │     │  │     └─ __next.__PAGE__.txt
 │  │     │  ├─ ic_launcher-playstore.png
@@ -433,7 +380,8 @@ ZAWAJ AI
 │  │     │  │     └─ zawaj
 │  │     │  │        └─ ai
 │  │     │  │           ├─ MainActivity.java
-│  │     │  │           └─ MyFirebaseMessagingService.java
+│  │     │  │           ├─ MyFirebaseMessagingService.java
+│  │     │  │           └─ MyFirebaseMessagingService.java.bak
 │  │     │  └─ res
 │  │     │     ├─ drawable
 │  │     │     │  ├─ ic_launcher_background.xml
@@ -535,9 +483,15 @@ ZAWAJ AI
 │  │     └─ page.tsx
 │  ├─ chat
 │  │  └─ page.tsx
+│  ├─ child-safety
+│  │  ├─ page.tsx
+│  │  └─ page.tsx.bak
 │  ├─ dash
 │  │  └─ page.tsx
 │  ├─ favicon.ico
+│  ├─ feedback
+│  │  ├─ page.tsx
+│  │  └─ page.tsx.bak
 │  ├─ filter
 │  │  └─ page.tsx
 │  ├─ globals.css
@@ -548,6 +502,7 @@ ZAWAJ AI
 │  ├─ home
 │  │  └─ page.tsx
 │  ├─ layout.tsx
+│  ├─ layout.tsx.bak
 │  ├─ legal
 │  │  ├─ legal-policies.ts
 │  │  ├─ LegalContent.tsx
@@ -559,10 +514,12 @@ ZAWAJ AI
 │  ├─ mediators
 │  │  └─ page.tsx
 │  ├─ notifications
-│  │  └─ page.tsx
+│  │  ├─ page.tsx
+│  │  └─ page.tsx.bak
 │  ├─ onboarding
 │  │  └─ page.tsx
 │  ├─ page.tsx
+│  ├─ page.tsx.bak
 │  ├─ privacy
 │  │  ├─ page.tsx
 │  │  ├─ privacy-policy.ts
@@ -573,6 +530,9 @@ ZAWAJ AI
 │  │  └─ page.tsx
 │  ├─ register
 │  │  └─ page.tsx
+│  ├─ reports
+│  │  ├─ page.tsx
+│  │  └─ page.tsx.bak
 │  ├─ reset-password
 │  │  └─ page.tsx
 │  ├─ security
@@ -589,6 +549,7 @@ ZAWAJ AI
 │  │  └─ TermsContent.tsx
 │  └─ view
 │     └─ page.tsx
+├─ apply-to-main-app.bat
 ├─ build-release.bat
 ├─ capacitor.config.json
 ├─ capacitor.config.ts
@@ -600,6 +561,7 @@ ZAWAJ AI
 │  │  ├─ ChatPage.tsx
 │  │  ├─ ChatTab.tsx
 │  │  ├─ ChatWindow.tsx
+│  │  ├─ ChatWindow.tsx.bak
 │  │  ├─ VoiceMessageBubble.tsx
 │  │  └─ VoiceRecorder.tsx
 │  ├─ edit
@@ -669,10 +631,15 @@ ZAWAJ AI
 │  │  └─ types.ts
 │  ├─ profile
 │  │  ├─ OnlineDot.tsx
-│  │  └─ ProfileActions.tsx
+│  │  ├─ ProfileActions.tsx
+│  │  └─ ProfileActions.tsx.bak
 │  ├─ security
 │  │  ├─ BlockedUsersSheet.tsx
-│  │  └─ ReportSheet.tsx
+│  │  ├─ ReportSheet.tsx
+│  │  ├─ ReportSheet.tsx.bak
+│  │  └─ UserActionsMenu.tsx
+│  ├─ system
+│  │  └─ DeepLinkHandler.tsx
 │  ├─ ui
 │  │  ├─ brand.tsx
 │  │  ├─ CoinBalance.tsx
@@ -697,6 +664,7 @@ ZAWAJ AI
 │  ├─ useMediators.ts
 │  ├─ useNativeAndroid.ts
 │  ├─ usePushNotifications.ts
+│  ├─ usePushNotifications.ts.bak
 │  ├─ useStorePurchases.ts
 │  ├─ useSystemScale.ts
 │  ├─ useTheme.ts
@@ -710,6 +678,7 @@ ZAWAJ AI
 │  │  └─ LevelConfig.ts
 │  ├─ moderate.ts
 │  ├─ notifications
+│  │  ├─ deep-link.ts
 │  │  ├─ notification-route.ts
 │  │  └─ notification-text.ts
 │  ├─ services
@@ -724,6 +693,7 @@ ZAWAJ AI
 ├─ next.config.js
 ├─ package-lock.json
 ├─ package.json
+├─ patch-main-app.js
 ├─ postcss.config.cjs
 ├─ project_tree.txt
 ├─ public
@@ -736,7 +706,8 @@ ZAWAJ AI
 │  ├─ googleb7cdd508ae0d0bd9.html
 │  ├─ icons
 │  │  ├─ icon-192x192.png
-│  │  └─ icon-512x512.png
+│  │  ├─ icon-512x512.png
+│  │  └─ report-flag.png
 │  ├─ manifest.json
 │  ├─ next.svg
 │  ├─ robot.txt
@@ -748,26 +719,49 @@ ZAWAJ AI
 │  │  └─ unlike.mp3
 │  ├─ update-info.json
 │  └─ vercel.svg
-├─ README.md
-├─ releases
-│  ├─ zawaj-ai-v0.2.246.apk
-│  ├─ zawaj-ai-v0.6.0.apk
-│  └─ zawaj-ai-v0.6.1.apk
 ├─ supabase
 │  ├─ .temp
-│  │  └─ cli-latest
+│  │  ├─ cli-latest
+│  │  ├─ gotrue-version
+│  │  ├─ linked-project.json
+│  │  ├─ pooler-url
+│  │  ├─ postgres-version
+│  │  ├─ project-ref
+│  │  ├─ rest-version
+│  │  ├─ storage-migration
+│  │  └─ storage-version
+│  ├─ backups
+│  │  └─ schema.sql
 │  ├─ config.toml
-│  └─ functions
-│     ├─ moderate
-│     │  └─ index.ts
-│     ├─ send-push
-│     │  ├─ .npmrc
-│     │  ├─ deno.json
-│     │  └─ index.ts
-│     ├─ subscribtion-to-mediator
-│     │  └─ index.ts
-│     └─ verify-handshake
-│        └─ index.ts
+│  ├─ config.toml.bak
+│  ├─ functions
+│  │  ├─ deduct-gift-coins
+│  │  │  └─ index.ts
+│  │  ├─ delete-account
+│  │  │  └─ index.ts
+│  │  ├─ delete-voice-message
+│  │  │  └─ index.ts
+│  │  ├─ googleplay-webhook
+│  │  │  └─ index.ts
+│  │  ├─ konnect-initiate
+│  │  │  └─ index.ts
+│  │  ├─ konnect-webhook
+│  │  │  └─ index.ts
+│  │  ├─ moderate
+│  │  │  └─ index.ts
+│  │  ├─ send-push
+│  │  │  ├─ .npmrc
+│  │  │  ├─ deno.json
+│  │  │  └─ index.ts
+│  │  ├─ subscribe-to-mediator
+│  │  │  └─ index.ts
+│  │  ├─ subscribtion-to-mediator
+│  │  │  └─ index.ts
+│  │  └─ verify-handshake
+│  │     └─ index.ts
+│  └─ migrations
+│     └─ 20261123014710_remote_schema.sql
+├─ sync-supabase.bat
 ├─ sync-version.js
 ├─ tailwind.config.ts
 ├─ tsconfig.json

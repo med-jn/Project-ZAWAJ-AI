@@ -1,16 +1,15 @@
 'use client';
 /**
- * 📁 hooks/useGiftCoins.ts — ZAWAJ AI
+ * 📁 hooks/useGiftCoins.ts — ZAWAJ AI v2 (يستبدل الملف القديم)
  *
- * ✅ مراقبة realtime للرصيد — دائماً محدّث في الذاكرة
- * ✅ canAfford() للتحقق المحلي الفوري قبل أي تفاعل
- * ✅ deduct() optimistic — يحدّث الواجهة فوراً ويتراجع عند الفشل
- * ✅ deductBackground() للخلفية (view) — لا يوقف التنفيذ
+ * ✅ نفس الواجهة السابقة
+ * ✅ أخطاء قراءة الرصيد تُسجَّل في console (كانت تُبتلع بصمت — سبب ظهور 0)
+ * ✅ عند عدم كفاية الرصيد: notifyOutOfCoins() بدل toast فقط
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase/client';
+import { notifyOutOfCoins } from '@/lib/services/outOfCoins';
 
 const COSTS: Record<string, number> = {
   like:    5,
@@ -29,9 +28,7 @@ export function useGiftCoins() {
   const [balance, setBalance] = useState<number | null>(null);
   const balanceRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    balanceRef.current = balance;
-  }, [balance]);
+  useEffect(() => { balanceRef.current = balance; }, [balance]);
 
   // ── جلب الرصيد الأولي + مراقبة realtime ──────────────────
   useEffect(() => {
@@ -42,27 +39,25 @@ export function useGiftCoins() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !mounted) return;
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('wallets')
         .select('balance_free')
         .eq('id', user.id)
         .single();
 
+      if (error) {
+        // غالباً: RLS يمنع SELECT على wallets، أو لا يوجد صف
+        console.error('[useGiftCoins] wallet read failed:', error);
+      }
       if (mounted && data) setBalance(data.balance_free ?? 0);
 
-      // مراقبة realtime على جدول wallets
       channel = supabase
         .channel(`wallet_${user.id}`)
         .on(
           'postgres_changes',
-          {
-            event:  'UPDATE',
-            schema: 'public',
-            table:  'wallets',
-            filter: `id=eq.${user.id}`,
-          },
+          { event: 'UPDATE', schema: 'public', table: 'wallets', filter: `id=eq.${user.id}` },
           (payload) => {
-            const newBal = payload.new?.balance_free ?? 0;
+            const newBal = (payload.new as any)?.balance_free ?? 0;
             if (mounted) setBalance(newBal);
           }
         )
@@ -79,7 +74,7 @@ export function useGiftCoins() {
   const canAfford = useCallback((action: DeductParams['action']): boolean => {
     const cost = COSTS[action] ?? 0;
     const bal  = balanceRef.current;
-    if (bal === null) return true; // لم يُحمَّل بعد → نسمح والخادم يقرر
+    if (bal === null) return true; // لم يُحمَّل بعد → الخادم يقرر
     return bal >= cost;
   }, []);
 
@@ -87,7 +82,6 @@ export function useGiftCoins() {
   const deduct = useCallback(async (params: DeductParams): Promise<boolean> => {
     const cost = COSTS[params.action] ?? 0;
 
-    // تحديث محلي فوري
     setBalance(prev => (prev !== null ? prev - cost : null));
 
     try {
@@ -112,16 +106,20 @@ export function useGiftCoins() {
       const result = await res.json();
 
       if (!result.success) {
-        // تراجع عن التحديث المحلي
-        setBalance(prev => (prev !== null ? prev + cost : null));
         if (result.error === 'insufficient_balance') {
-          showInsufficientToast(params.action, result.balance_free ?? 0, cost);
+          setBalance(result.balance_free ?? 0); // الرصيد الحقيقي من الخادم
+          notifyOutOfCoins(params.action);
+        } else {
+          setBalance(prev => (prev !== null ? prev + cost : null));
         }
         return false;
       }
 
-      // تأكيد الرصيد الحقيقي
       setBalance(result.balance_free);
+      // وصل الرصيد للصفر → اعرض فرصة الإعلان فوراً
+      if (result.balance_free < Math.min(...Object.values(COSTS))) {
+        notifyOutOfCoins(params.action);
+      }
       return true;
 
     } catch (err) {
@@ -131,29 +129,9 @@ export function useGiftCoins() {
     }
   }, []);
 
-  // ── خصم في الخلفية بدون انتظار (للـ view) ────────────────
   const deductBackground = useCallback((params: DeductParams) => {
     deduct(params).catch(() => {});
   }, [deduct]);
 
   return { deduct, deductBackground, canAfford, balance };
-}
-
-// ── رسائل Sonner ──────────────────────────────────────────────
-const MESSAGES: Record<string, string> = {
-  like:    'نقاطك لا تكفي للإعجاب',
-  pass:    'نقاطك لا تكفي للتخطي',
-  view:    'نقاطك لا تكفي لفتح الملف',
-  message: 'نقاطك لا تكفي لإرسال رسالة',
-};
-
-function showInsufficientToast(action: string, balance: number, cost: number) {
-  toast.error(MESSAGES[action] ?? 'رصيد غير كافٍ', {
-    description: `تحتاج ${cost} نقاط — رصيدك: ${balance}`,
-    action: {
-      label:   'اكسب نقاط',
-      onClick: () => { window.location.href = '/points'; },
-    },
-    duration: 4000,
-  });
 }
