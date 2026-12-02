@@ -203,9 +203,14 @@ export async function showRewardedAd(isBonus = false) {
 
     const code = String(info.code ?? '');
     const text =
+      /no ad config/i.test(info.message) ? 'AdMob لا يتعرف على معرّف وحدة الإعلان.' :
       code === '3' || /no fill/i.test(info.message) ? 'لا يتوفر إعلان مناسب حالياً، حاول بعد قليل.' :
       code === '2' || /network/i.test(info.message) ? 'تحقق من اتصالك بالإنترنت ثم حاول مجدداً.' :
       'تعذر تحميل الإعلان حالياً، حاول مجدداً بعد قليل.';
-    toast.error(text, { description: `رمز: ${step}${code ? ' / ' + code : ''}` });
+    // الرسالة الحقيقية من AdMob + آخر 8 خانات من المعرّف المضمَّن في البناء (للتشخيص)
+    toast.error(text, {
+      description: `${step} / ${code || '?'} — ${(info.message || '').slice(0, 70)} — …${REWARDED_ID.slice(-8)}${REWARDED_IS_TEST ? ' (TEST)' : ''}`,
+      duration: 12000,
+    });
   }
 }

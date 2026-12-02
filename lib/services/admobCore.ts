@@ -20,8 +20,8 @@ export const INTERSTITIAL_IS_TEST = !process.env.NEXT_PUBLIC_ADMOB_INTERSTITIAL_
 
 if (IS_NATIVE) {
   console.log('[AdMob] units', {
-    rewarded:     REWARDED_IS_TEST     ? 'TEST ID' : 'real',
-    interstitial: INTERSTITIAL_IS_TEST ? 'TEST ID' : 'real',
+    rewarded:     REWARDED_IS_TEST     ? 'TEST ID (ENV مفقود)' : REWARDED_ID,
+    interstitial: INTERSTITIAL_IS_TEST ? 'TEST ID (ENV مفقود)' : INTERSTITIAL_ID,
   });
 }
 
