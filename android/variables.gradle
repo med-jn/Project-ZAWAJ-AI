@@ -3,10 +3,10 @@ ext {
     compileSdkVersion = 36
     targetSdkVersion = 36
 
-    kotlin_version = '1.9.20'
+    kotlin_version = '2.2.20'
 
-    // ✅ AdMob SDK محدّث
-    playServicesAdsVersion = '23.6.0'
+    // ✅ AdMob SDK — النسخة التي اختُبرت بها محوّلات الوساطة (Unity 4.22.0.0 / Meta 6.22.1.0)
+    playServicesAdsVersion = '25.5.0'
 
     androidxActivityVersion = '1.11.0'
     androidxAppCompatVersion = '1.7.1'

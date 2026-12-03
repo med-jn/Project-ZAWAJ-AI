@@ -14,8 +14,8 @@ android {
         applicationId "com.zawaj.ai"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 356
-        versionName "0.8.3"
+        versionCode 363
+        versionName "0.8.9"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -61,6 +61,10 @@ dependencies {
 
     // ✅ AdMob SDK صريح لمنع استخدام الإصدار القديم
     implementation "com.google.android.gms:play-services-ads:$playServicesAdsVersion"
+
+    // ✅ الوساطة (Mediation) — تُضاف محوّلات الشبكات هنا
+    implementation 'com.google.ads.mediation:unity:4.22.0.0'
+    implementation 'com.google.ads.mediation:facebook:6.22.1.0'
 }
 
 apply from: 'capacitor.build.gradle'
