@@ -14,8 +14,8 @@ android {
         applicationId "com.zawaj.ai"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 363
-        versionName "0.8.9"
+        versionCode 364
+        versionName "0.8.10"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -65,6 +65,7 @@ dependencies {
     // ✅ الوساطة (Mediation) — تُضاف محوّلات الشبكات هنا
     implementation 'com.google.ads.mediation:unity:4.22.0.0'
     implementation 'com.google.ads.mediation:facebook:6.22.1.0'
+    implementation 'com.unity3d.ads:unity-ads:4.22.0'
 }
 
 apply from: 'capacitor.build.gradle'
