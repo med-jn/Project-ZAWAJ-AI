@@ -14,13 +14,13 @@ const MENU_ITEMS = [
   {
     group: 'الحساب',
     items: [
-      { icon: UserPen,          label: 'تعديل الملف',        href: '/profile/edit' },
-      { icon: SlidersHorizontal, label: 'البحث المتقدم',      href: '/filter'       },
-      { icon: ShieldCog,        label: 'الأمان والخصوصية',   href: '/security'     },
-      { icon: Flag,             label: 'بلاغاتي وتنبيهاتي',  href: '/reports'      },
-      { icon: MessageCircle,    label: 'ملاحظات وشكاوى',     href: '/feedback'     },
-      { icon: Settings,         label: 'الإعدادات',          href: '/settings'     },
-      { icon: Package,          label: 'رصيد النقاط',        href: '/points'       },
+      { icon: UserPen,           label: 'تعديل الملف',               href: '/profile/edit' },
+      { icon: SlidersHorizontal, label: 'البحث المتقدم',             href: '/filter'       },
+      { icon: ShieldCog,         label: 'الأمان والخصوصية',           href: '/security'     },
+      { icon: Package,           label: 'رصيد النقاط',               href: '/points'       },
+      { icon: Settings,          label: 'الإعدادات',                  href: '/settings'     },
+      { icon: Flag,              label: 'بلاغاتي وتنبيهاتي',         href: '/reports'      },
+      { icon: MessageCircle,     label: 'ملاحظات وشكاوى',            href: '/feedback'     },
     ],
   },
   {
